@@ -1,0 +1,64 @@
+plugins {
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+}
+
+configurations {
+    tool
+}
+
+dependencies {
+    tool project(':cli')
+}
+
+// Older Gradle versions run on older Java versions.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.compilerArgs << '-Xlint:-options'
+}
+
+// The downgrader with everything it needs. The plugin starts it as an own process on Java 21.
+def toolJar = tasks.register('toolJar', Jar) {
+    archiveFileName = 'tool.jar'
+    destinationDirectory = layout.buildDirectory.dir('tool')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest.attributes 'Main-Class': 'dev.nyven.nyktos.downgrader.cli.Main'
+    from 'src/tool'
+    dependsOn configurations.tool
+    from({ configurations.tool.collect { zipTree(it) } }) {
+        exclude 'module-info.class', 'META-INF/MANIFEST.MF'
+    }
+}
+
+tasks.named('processResources') {
+    from(toolJar) {
+        into 'dev/nyven/nyktos/downgrader/gradle'
+    }
+}
+
+gradlePlugin {
+    plugins {
+        downgrader {
+            id = 'dev.nyven.nyktos.downgrader'
+            implementationClass = 'dev.nyven.nyktos.downgrader.gradle.DowngraderPlugin'
+            displayName = 'NyKtos Java Downgrader'
+            description = 'Converts jars compiled for Java 21 so that they run on Java 8, 11, 16 or 17'
+        }
+    }
+}
+
+publishing {
+    publications.withType(MavenPublication).configureEach {
+        if (name == 'pluginMaven') {
+            artifactId = base.archivesName.get()
+        }
+    }
+    repositories {
+        maven {
+            name = 'build'
+            url = layout.buildDirectory.dir('repository')
+        }
+    }
+}

@@ -9,6 +9,7 @@ dependencyResolutionManagement {
 include 'runtime'
 include 'core'
 include 'cli'
+include 'gradle-plugin'
 
 if (file('tests').directory) {
     include 'tests'
