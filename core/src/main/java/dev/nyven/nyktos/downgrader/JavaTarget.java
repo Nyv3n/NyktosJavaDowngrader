@@ -2,6 +2,8 @@ package dev.nyven.nyktos.downgrader;
 
 /** A Java version that classes can be converted to. */
 public enum JavaTarget {
+    /** Java 8, class version 52. */
+    JAVA_8(8),
     /** Java 11, class version 55. */
     JAVA_11(11),
     /** Java 16, class version 60. */

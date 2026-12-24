@@ -1,6 +1,22 @@
 dependencies {
-    implementation "org.ow2.asm:asm-tree:$asmVersion"
+    implementation "org.ow2.asm:asm-commons:$asmVersion"
+    implementation "org.ow2.asm:asm-analysis:$asmVersion"
 }
+
+// The replacements are data for the core: it copies them into the converted jars.
+def replacements = tasks.register('replacements', Sync) {
+    from project(':runtime').sourceSets.main.output.classesDirs
+    into layout.buildDirectory.dir('replacements')
+    includeEmptyDirs = false
+    eachFile { path = "replacements/$name" }
+    doLast {
+        def folder = new File(destinationDir, 'replacements')
+        def names = folder.list().findAll { it.endsWith('.class') }.sort()
+        new File(folder, 'index.txt').text = names.join('\n') + '\n'
+    }
+}
+
+sourceSets.main.resources.srcDir replacements
 
 tasks.named('javadoc') {
     exclude '**/internal/**'

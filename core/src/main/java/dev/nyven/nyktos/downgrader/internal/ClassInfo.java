@@ -6,6 +6,7 @@ import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
 
 import java.util.HashMap;
 import java.util.List;
@@ -15,12 +16,13 @@ import java.util.Map;
  * What other classes can see of a class.
  *
  * @param name       the internal name
+ * @param access     the access flags of the class
  * @param superName  the internal name of the superclass, or {@code null}
  * @param interfaces the internal names of the interfaces
  * @param members    the access flags of all fields and methods, by {@link #key}
  * @param preview    whether the class is a preview API of the JDK
  */
-record ClassInfo(String name, String superName, List<String> interfaces, Map<String, Integer> members,
+record ClassInfo(String name, int access, String superName, List<String> interfaces, Map<String, Integer> members,
                  boolean preview) {
 
     static String key(String name, String descriptor) {
@@ -32,7 +34,13 @@ record ClassInfo(String name, String superName, List<String> interfaces, Map<Str
         Reader reader = new Reader();
         new ClassReader(content).accept(reader,
                 ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return new ClassInfo(reader.name, reader.superName, reader.interfaces, reader.members, reader.preview);
+        return reader.result();
+    }
+
+    static ClassInfo of(ClassNode node) {
+        Reader reader = new Reader();
+        node.accept(reader);
+        return reader.result();
     }
 
     /** The package and the nested name of the annotation differ between the JDK releases. */
@@ -44,6 +52,7 @@ record ClassInfo(String name, String superName, List<String> interfaces, Map<Str
 
         private final Map<String, Integer> members = new HashMap<>();
         private String name;
+        private int access;
         private String superName;
         private List<String> interfaces;
         private boolean preview;
@@ -56,8 +65,9 @@ record ClassInfo(String name, String superName, List<String> interfaces, Map<Str
         public void visit(int version, int access, String name, String signature, String superName,
                           String[] interfaces) {
             this.name = name;
+            this.access = access;
             this.superName = superName;
-            this.interfaces = List.of(interfaces);
+            this.interfaces = interfaces == null ? List.of() : List.of(interfaces);
         }
 
         @Override
@@ -91,6 +101,10 @@ record ClassInfo(String name, String superName, List<String> interfaces, Map<Str
                     return null;
                 }
             };
+        }
+
+        ClassInfo result() {
+            return new ClassInfo(name, access, superName, interfaces, members, preview);
         }
 
         private void removeIfPreview(String key, String annotation) {

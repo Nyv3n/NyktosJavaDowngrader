@@ -12,7 +12,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /** The libraries the input uses, as the target release sees them. */
-final class ClassPath implements Closeable {
+final class ClassPath implements ClassSource, Closeable {
 
     private final int release;
     private final List<Path> folders = new ArrayList<>();
@@ -36,8 +36,8 @@ final class ClassPath implements Closeable {
         }
     }
 
-    /** Returns the class, or {@code null} if there is none. */
-    ClassInfo find(String name) throws IOException {
+    @Override
+    public ClassInfo find(String name) throws IOException {
         String path = name + ".class";
         for (Path folder : folders) {
             Path file = folder.resolve(path);

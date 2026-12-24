@@ -21,16 +21,20 @@ final class ClassWorld {
         boolean isAbstract() {
             return (access & Opcodes.ACC_ABSTRACT) != 0;
         }
+
+        boolean isStatic() {
+            return (access & Opcodes.ACC_STATIC) != 0;
+        }
     }
 
     private final JdkApi jdk;
     private final int release;
     private final Map<String, ClassInfo> input;
-    private final ClassPath classPath;
+    private final ClassSource classPath;
     private final Map<String, ClassInfo> found = new HashMap<>();
     private final Set<String> jdkClasses = new HashSet<>();
 
-    ClassWorld(JdkApi jdk, int release, Map<String, ClassInfo> input, ClassPath classPath) {
+    ClassWorld(JdkApi jdk, int release, Map<String, ClassInfo> input, ClassSource classPath) {
         this.jdk = jdk;
         this.release = release;
         this.input = input;
@@ -62,6 +66,11 @@ final class ClassWorld {
     boolean isJdkClass(String name) throws IOException {
         find(name);
         return jdkClasses.contains(name);
+    }
+
+    /** Returns whether the class comes from the class path. */
+    boolean isLibraryClass(String name) throws IOException {
+        return find(name) != null && !jdkClasses.contains(name) && !input.containsKey(name);
     }
 
     /** Finds a field or method the way the virtual machine does. Returns {@code null} if there is none. */

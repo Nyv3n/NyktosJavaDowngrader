@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
@@ -64,6 +65,16 @@ final class JdkApi implements Closeable {
         ClassInfo info = ClassInfo.read(content);
         info.members().values().removeIf(access -> (access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) == 0);
         return info.preview() ? null : info;
+    }
+
+    /** Returns the classes of a module of the running release, sorted by name. */
+    List<String> newestClasses(String module, String start) throws IOException {
+        try (ModuleReader reader = ModuleFinder.ofSystem().find(module).orElseThrow().open()) {
+            return reader.list()
+                    .filter(path -> path.startsWith(start) && path.endsWith(".class"))
+                    .map(path -> path.substring(0, path.length() - ".class".length()))
+                    .sorted().toList();
+        }
     }
 
     boolean hasModule(int release, String module) {
