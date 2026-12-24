@@ -5,7 +5,8 @@ Write code in Java 21 and run it on Java 17, 16, 11 or 8.
 The tool converts compiled classes when a jar is built. Records, sealed types and pattern switches keep
 working on the older version. Library methods the older JDK does not have, such as `List.getFirst()` or
 `Stream.toList()`, are replaced by own code inside the jar. What cannot be converted stops the build and
-names the class, the method and the line. Nothing is needed at run time.
+names the class, the method and the line. Nothing has to be installed at run time: the jar contains the
+replacements it uses, and only those.
 
 **Status:** in development, not released. You have to build it yourself, see below.
 
