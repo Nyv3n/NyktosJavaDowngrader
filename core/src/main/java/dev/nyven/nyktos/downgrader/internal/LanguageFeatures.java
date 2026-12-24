@@ -3,6 +3,7 @@ package dev.nyven.nyktos.downgrader.internal;
 import dev.nyven.nyktos.downgrader.JavaTarget;
 
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -11,11 +12,14 @@ import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.RecordComponentNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Converts language features that need support by the virtual machine. The code that replaces them goes
@@ -79,7 +83,9 @@ final class LanguageFeatures {
                                         ? GeneratedMethods.concatenation(name, call) : null;
                         default -> null;
                     };
-                    if (replacement != null) {
+                    if (replacement != null && isWholeMethod(method, call)) {
+                        replaceBody(method, replacement);
+                    } else if (replacement != null) {
                         GeneratedMethods.setLine(replacement, instruction);
                         added.add(replacement);
                         method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, node.name,
@@ -89,6 +95,29 @@ final class LanguageFeatures {
             }
         }
         node.methods.addAll(added);
+    }
+
+    /** Returns whether a method only passes its own parameters to the call, like the ones of a record. */
+    private static boolean isWholeMethod(MethodNode method, InvokeDynamicInsnNode call) {
+        List<AbstractInsnNode> code = Stream.of(method.instructions.toArray())
+                .filter(instruction -> instruction.getOpcode() >= 0).toList();
+        int parameters = code.indexOf(call);
+        // With one slot each, the parameters have the same numbers in the replacement.
+        return code.size() == parameters + 2 && Type.getArgumentTypes(call.desc).length == parameters
+                && IntStream.range(0, parameters).allMatch(i -> code.get(i).getOpcode() == Opcodes.ALOAD
+                        && ((VarInsnNode) code.get(i)).var == i);
+    }
+
+    /** Exchanges the code, but keeps the labels, because lines and names of variables refer to them. */
+    private static void replaceBody(MethodNode method, MethodNode replacement) {
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.INVOKEDYNAMIC) {
+                method.instructions.insertBefore(instruction, replacement.instructions);
+                method.instructions.remove(instruction);
+            } else if (instruction.getOpcode() >= 0) {
+                method.instructions.remove(instruction);
+            }
+        }
     }
 
     private static void convertRecord(ClassNode node) {

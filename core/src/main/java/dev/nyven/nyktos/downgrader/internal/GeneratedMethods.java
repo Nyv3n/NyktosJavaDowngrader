@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Writes the private static methods that take the place of dynamic calls. They have the parameters and
- * the result of the call.
+ * the result of the call. If a method does nothing but the call, it gets their code itself.
  *
  * <p>No method stores anything in a new local variable, so all stack frames equal the first one.
  */
