@@ -10,17 +10,27 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Iterator;
 
 /** The command line of the downgrader. */
 public final class Main {
 
     private static final String USAGE = """
-            Usage: downgrader --target <version> --input <path> --output <path> [--class-path <paths>]
+            Usage: downgrader --target <version> --input <path> --output <path> [options]
+                   downgrader --list-support <version>
 
-              --target      Java version the result runs on: 11, 16 or 17
-              --input       jar or folder with classes
-              --output      jar or folder to write
-              --class-path  jars and folders the input uses, separated by '%s'
+              --target               Java version the result runs on: 8, 11, 16 or 17
+              --input                jar or folder with classes
+              --output               jar or folder to write
+
+            Options:
+              --class-path           jars and folders the input uses, separated by '%s'
+              --package              package for the replacements of missing JDK classes and methods,
+                                     for example com.example.mod.jdk
+              --shared-replacements  converted jar whose replacement types are used
+              --virtual-threads      run virtual threads as ordinary threads instead of refusing them
+
+              --list-support         lists what is missing on a Java version, and whether it is replaced
 
             Exit code: 0 written, 1 the input cannot be converted, 2 wrong arguments or file error
             """.formatted(File.pathSeparator);
@@ -51,6 +61,10 @@ public final class Main {
             return 0;
         }
         try {
+            if (args.length == 2 && args[0].equals("--list-support")) {
+                Downgrader.supportTable(parseTarget(args[1])).forEach(out::println);
+                return 0;
+            }
             DowngradeResult result = parse(args).run();
             for (Problem problem : result.problems()) {
                 err.println(problem);
@@ -75,19 +89,27 @@ public final class Main {
         Path output = null;
         JavaTarget target = null;
         Downgrader.Builder builder = Downgrader.builder();
-        for (int i = 0; i < args.length; i += 2) {
-            if (i + 1 == args.length) {
-                throw new IllegalArgumentException("Value missing for " + args[i]);
+        Iterator<String> rest = Arrays.asList(args).iterator();
+        while (rest.hasNext()) {
+            String option = rest.next();
+            if (option.equals("--virtual-threads")) {
+                builder.virtualThreadsAsPlatformThreads(true);
+                continue;
             }
-            String value = args[i + 1];
-            switch (args[i]) {
+            if (!rest.hasNext()) {
+                throw new IllegalArgumentException("Value missing for " + option);
+            }
+            String value = rest.next();
+            switch (option) {
                 case "--input" -> input = Path.of(value);
                 case "--output" -> output = Path.of(value);
                 case "--target" -> target = parseTarget(value);
                 case "--class-path" -> builder.classPath(
                         Arrays.stream(value.split(File.pathSeparator))
                                 .filter(path -> !path.isEmpty()).map(Path::of).toList());
-                default -> throw new IllegalArgumentException("Unknown option " + args[i]);
+                case "--package" -> builder.replacementPackage(value);
+                case "--shared-replacements" -> builder.sharedReplacements(Path.of(value));
+                default -> throw new IllegalArgumentException("Unknown option " + option);
             }
         }
         if (input == null || output == null || target == null) {
