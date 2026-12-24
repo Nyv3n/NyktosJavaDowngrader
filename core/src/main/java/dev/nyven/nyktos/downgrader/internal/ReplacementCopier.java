@@ -36,14 +36,13 @@ final class ReplacementCopier {
         TreeSet<String> names = new TreeSet<>();
         while (!open.isEmpty()) {
             String name = open.remove();
-            ClassNode original = replacements.classNode(name);
-            if (original == null || replacements.isShared(name) || !names.add(name)) {
+            if (replacements.classNode(name) == null || replacements.isShared(name) || !names.add(name)) {
                 continue;
             }
             if (!calls.dispatchers(name).isEmpty()) {
                 open.add(replacements.helper(OWN_METHODS));
             }
-            original.accept(new ClassRemapper(new ClassNode(), new Remapper(Opcodes.ASM9) {
+            copyOf(name).accept(new ClassRemapper(new ClassNode(), new Remapper(Opcodes.ASM9) {
                 @Override
                 public String map(String internalName) {
                     open.add(internalName);
@@ -53,9 +52,7 @@ final class ReplacementCopier {
         }
         List<ClassNode> copies = new ArrayList<>();
         for (String name : names) {
-            ClassNode copy = new ClassNode();
-            replacements.classNode(name).accept(copy);
-            removeMarkers(copy);
+            ClassNode copy = copyOf(name);
             for (String method : calls.dispatchers(name)) {
                 int space = method.indexOf(' ');
                 copy.methods.add(dispatcher(name, method.substring(0, space), method.substring(space + 1)));
@@ -65,12 +62,15 @@ final class ReplacementCopier {
         return copies;
     }
 
-    /** The annotations of the replacements are only for the downgrader. */
-    private static void removeMarkers(ClassNode node) {
+    /** Copies a class without its annotations, which are only for the downgrader. */
+    private ClassNode copyOf(String name) {
+        ClassNode node = new ClassNode();
+        replacements.classNode(name).accept(node);
         node.invisibleAnnotations = withoutMarkers(node.invisibleAnnotations);
         for (MethodNode method : node.methods) {
             method.invisibleAnnotations = withoutMarkers(method.invisibleAnnotations);
         }
+        return node;
     }
 
     private static List<AnnotationNode> withoutMarkers(List<AnnotationNode> annotations) {
