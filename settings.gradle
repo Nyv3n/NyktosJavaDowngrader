@@ -1,0 +1,14 @@
+rootProject.name = 'nyktos-downgrader'
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}
+
+include 'core'
+include 'cli'
+
+if (file('tests').directory) {
+    include 'tests'
+}

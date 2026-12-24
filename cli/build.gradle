@@ -1,0 +1,12 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':core')
+}
+
+application {
+    applicationName = 'downgrader'
+    mainClass = 'dev.nyven.nyktos.downgrader.cli.Main'
+}

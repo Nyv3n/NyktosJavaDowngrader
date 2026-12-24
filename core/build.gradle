@@ -1,0 +1,7 @@
+dependencies {
+    implementation "org.ow2.asm:asm-tree:$asmVersion"
+}
+
+tasks.named('javadoc') {
+    exclude '**/internal/**'
+}

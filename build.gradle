@@ -1,0 +1,18 @@
+subprojects {
+    apply plugin: 'java-library'
+
+    base.archivesName = "${rootProject.name}-${project.name}"
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(21)
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-Xlint:all'
+    }
+
+    tasks.withType(Javadoc).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}
