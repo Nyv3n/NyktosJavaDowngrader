@@ -15,11 +15,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * The classes of the runtime part, which replace what is missing on the target. All names are already
@@ -117,15 +117,18 @@ final class Replacements {
     /** Returns the simple names of all classes that replace a type, with the classes nested in them. */
     static Set<String> typeClasses() throws IOException {
         Replacements replacements = new Replacements("x", Map.of());
-        Set<String> outermost = new HashSet<>();
-        replacements.types.values().forEach(name -> outermost.add(name.split("[/$]")[1]));
-        Set<String> names = new HashSet<>();
-        for (String name : replacements.classes.keySet()) {
-            if (outermost.contains(name.split("[/$]")[1])) {
-                names.add(name.substring(2));
-            }
-        }
-        return names;
+        return replacements.classes.keySet().stream().filter(replacements::isType)
+                .map(name -> name.substring(2)).collect(Collectors.toSet());
+    }
+
+    /** Returns whether a class replaces a type or is nested in one that does. */
+    boolean isType(String replacement) {
+        return types.values().stream().anyMatch(type -> outermost(type).equals(outermost(replacement)));
+    }
+
+    private static String outermost(String name) {
+        int nested = name.indexOf('$', name.lastIndexOf('/'));
+        return nested < 0 ? name : name.substring(0, nested);
     }
 
     /** Returns the class with this name in the converted jar, or {@code null} if it is no replacement. */

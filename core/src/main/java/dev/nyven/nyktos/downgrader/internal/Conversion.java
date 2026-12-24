@@ -112,15 +112,16 @@ public final class Conversion {
                 libraries, replacements, settings.virtualThreadsAsPlatformThreads());
         ClassChecker checker = new ClassChecker(availability, replacements);
         LibraryCalls calls = new LibraryCalls(availability, replacements);
+        List<ClassNode> users = new ArrayList<>();
         List<Archive.Entry> converted = new ArrayList<>();
         for (Archive.Entry entry : entries) {
             ClassNode node = nodes.get(entry);
             converted.add(node == null ? entry
-                    : convertClass(entry, node, checker, calls, availability.typeNames()));
+                    : convertClass(entry, node, checker, calls, availability.typeNames(), users));
         }
         problems.addAll(checker.problems());
         if (problems.isEmpty()) {
-            addReplacements(converted, new ReplacementCopier(replacements, calls).copy(checker.neededTypes()));
+            addReplacements(converted, new ReplacementCopier(replacements).copy(users));
         }
         if (problems.isEmpty()) {
             verify(converted, jdk, name -> availability.converted(libraries.find(name)));
@@ -143,8 +144,10 @@ public final class Conversion {
         return majorVersion(entry.content()) > target.classVersion();
     }
 
+    /** Converts a class and adds it to {@code users} if it uses replacements. */
     private Archive.Entry convertClass(Archive.Entry entry, ClassNode node, ClassChecker checker,
-                                       LibraryCalls calls, Remapper typeNames) throws IOException {
+                                       LibraryCalls calls, Remapper typeNames, List<ClassNode> users)
+            throws IOException {
         boolean needsReplacement = checker.check(node);
         if (!checker.problems().isEmpty() || !isNewer(entry) && !needsReplacement) {
             return entry;
@@ -154,6 +157,7 @@ public final class Conversion {
             calls.convert(node);
             result = new ClassNode();
             node.accept(new ClassRemapper(result, typeNames));
+            users.add(result);
         }
         result.version = Math.min(result.version, target.classVersion());
         // Attributes that ASM does not know point into the constant pool, so it must stay the same then.

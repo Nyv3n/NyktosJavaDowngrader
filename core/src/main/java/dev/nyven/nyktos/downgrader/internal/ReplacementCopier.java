@@ -1,5 +1,6 @@
 package dev.nyven.nyktos.downgrader.internal;
 
+import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -11,55 +12,113 @@ import org.objectweb.asm.tree.MethodNode;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
-import java.util.TreeSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
-/** Prepares the replacement classes that a converted jar needs. */
+/**
+ * Prepares the replacement classes that a converted jar needs. Starts at the converted classes and follows
+ * everything they use. Static methods that nothing uses are left out.
+ */
 final class ReplacementCopier {
 
     private static final String OWN_METHODS = "OwnMethods";
 
     private final Replacements replacements;
-    private final LibraryCalls calls;
+    private final Map<String, ClassNode> copies = new TreeMap<>();
+    private final Set<String> usedMethods = new HashSet<>();
+    private final Deque<MethodNode> open = new ArrayDeque<>();
+    private final ClassVisitor finder = new ClassRemapper(new ClassNode(), new Remapper(Opcodes.ASM9) {
+        @Override
+        public String map(String internalName) {
+            use(internalName);
+            return internalName;
+        }
 
-    ReplacementCopier(Replacements replacements, LibraryCalls calls) {
+        @Override
+        public String mapMethodName(String owner, String name, String descriptor) {
+            use(owner, name, descriptor);
+            return name;
+        }
+    });
+
+    ReplacementCopier(Replacements replacements) {
         this.replacements = replacements;
-        this.calls = calls;
     }
 
-    /** Returns the given classes and all others they need, sorted by name. */
-    List<ClassNode> copy(Collection<String> neededTypes) {
-        Deque<String> open = new ArrayDeque<>(neededTypes);
-        open.addAll(calls.usedClasses());
-        TreeSet<String> names = new TreeSet<>();
+    /** Returns what the given classes need, sorted by name. */
+    List<ClassNode> copy(List<ClassNode> users) {
+        users.forEach(user -> user.accept(finder));
         while (!open.isEmpty()) {
-            String name = open.remove();
-            if (replacements.classNode(name) == null || replacements.isShared(name) || !names.add(name)) {
-                continue;
-            }
-            if (!calls.dispatchers(name).isEmpty()) {
-                open.add(replacements.helper(OWN_METHODS));
-            }
-            copyOf(name).accept(new ClassRemapper(new ClassNode(), new Remapper(Opcodes.ASM9) {
-                @Override
-                public String map(String internalName) {
-                    open.add(internalName);
-                    return internalName;
+            open.remove().accept(finder);
+        }
+        for (ClassNode copy : copies.values()) {
+            copy.methods.removeIf(method -> isOptional(copy.name, method)
+                    && !usedMethods.contains(key(copy.name, method.name, method.desc)));
+            // This list can name classes that only an unused method needs.
+            copy.innerClasses.removeIf(nested -> replacements.classNode(nested.name) != null
+                    && !copies.containsKey(nested.name));
+        }
+        return List.copyOf(copies.values());
+    }
+
+    private void use(String className) {
+        if (!isCopied(className) || copies.containsKey(className)) {
+            return;
+        }
+        ClassNode copy = copyOf(className);
+        copies.put(className, copy);
+        use(copy.superName);
+        copy.interfaces.forEach(this::use);
+        copy.fields.forEach(field -> field.accept(finder));
+        copy.methods.stream().filter(method -> !isOptional(className, method)).forEach(open::add);
+    }
+
+    private void use(String owner, String name, String descriptor) {
+        if (!isCopied(owner)) {
+            return;
+        }
+        use(owner);
+        if (!usedMethods.add(key(owner, name, descriptor))) {
+            return;
+        }
+        ClassNode copy = copies.get(owner);
+        if (name.startsWith(LibraryCalls.DISPATCHER)) {
+            MethodNode dispatcher =
+                    dispatcher(owner, name.substring(LibraryCalls.DISPATCHER.length()), descriptor);
+            copy.methods.add(dispatcher);
+            open.add(dispatcher);
+            return;
+        }
+        for (MethodNode method : copy.methods) {
+            if (method.name.equals(name) && method.desc.equals(descriptor)) {
+                if (isOptional(owner, method)) {
+                    open.add(method);
                 }
-            }));
-        }
-        List<ClassNode> copies = new ArrayList<>();
-        for (String name : names) {
-            ClassNode copy = copyOf(name);
-            for (String method : calls.dispatchers(name)) {
-                int space = method.indexOf(' ');
-                copy.methods.add(dispatcher(name, method.substring(0, space), method.substring(space + 1)));
+                return;
             }
-            copies.add(copy);
         }
-        return copies;
+        use(copy.superName, name, descriptor);
+    }
+
+    private boolean isCopied(String className) {
+        return className != null && replacements.classNode(className) != null && !replacements.isShared(className);
+    }
+
+    /**
+     * Returns whether a method can be left out. A class that replaces a type stays complete, because other
+     * jars can share it.
+     */
+    private boolean isOptional(String className, MethodNode method) {
+        return (method.access & Opcodes.ACC_STATIC) != 0 && !method.name.equals("<clinit>")
+                && !replacements.isType(className);
+    }
+
+    private static String key(String owner, String name, String descriptor) {
+        return owner + '.' + ClassInfo.key(name, descriptor);
     }
 
     /** Copies a class without its annotations, which are only for the downgrader. */

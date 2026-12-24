@@ -16,9 +16,6 @@ import org.objectweb.asm.tree.TypeInsnNode;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.TreeSet;
 
 /**
  * Calls the replacements instead of the missing methods. Runs after the {@link ClassChecker} found no
@@ -26,28 +23,16 @@ import java.util.TreeSet;
  */
 final class LibraryCalls {
 
+    /** Starts the name of a method that the {@link ReplacementCopier} writes. */
     static final String DISPATCHER = "dispatch$";
     private static final String LAMBDA_FACTORY = "java/lang/invoke/LambdaMetafactory";
 
     private final Availability availability;
     private final Replacements replacements;
-    private final TreeSet<String> usedClasses = new TreeSet<>();
-    /** By class and name with descriptor: the replacements that need a dispatcher. */
-    private final Map<String, TreeSet<String>> dispatchers = new TreeMap<>();
 
     LibraryCalls(Availability availability, Replacements replacements) {
         this.availability = availability;
         this.replacements = replacements;
-    }
-
-    /** Returns the classes with methods that are called. */
-    TreeSet<String> usedClasses() {
-        return usedClasses;
-    }
-
-    /** Returns the methods of a class that need a dispatcher, as name with descriptor. */
-    TreeSet<String> dispatchers(String className) {
-        return dispatchers.getOrDefault(className, new TreeSet<>());
     }
 
     void convert(ClassNode node) throws IOException {
@@ -80,7 +65,7 @@ final class LibraryCalls {
         }
         boolean isSuperCall = instruction.getOpcode() == Opcodes.INVOKESPECIAL;
         MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, call.method().owner(),
-                use(call, isSuperCall), call.descriptor(), false);
+                methodName(call, isSuperCall), call.descriptor(), false);
         code.set(instruction, replacement);
         addCast(code, replacement, call);
         if (instruction.name.equals("<init>")) {
@@ -107,7 +92,7 @@ final class LibraryCalls {
     private void convertField(InsnList code, FieldInsnNode instruction) throws IOException {
         Availability.Call call = availability.findMember(instruction.owner, instruction.name, instruction.desc).call();
         if (call != null) {
-            code.set(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC, call.method().owner(), use(call, true),
+            code.set(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC, call.method().owner(), methodName(call, true),
                     call.descriptor(), false));
         }
     }
@@ -122,7 +107,6 @@ final class LibraryCalls {
                 : instruction.getOpcode() == Opcodes.CHECKCAST ? erased.castMethod() : null;
         if (helper != null) {
             String owner = replacements.helper("ErasedTypes");
-            usedClasses.add(owner);
             code.set(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC, owner, helper,
                     isTest ? "(Ljava/lang/Object;)Z" : "(Ljava/lang/Object;)Ljava/lang/Object;", false));
         }
@@ -180,7 +164,7 @@ final class LibraryCalls {
                     handle.isInterface());
         } else {
             bridge.visitMethodInsn(Opcodes.INVOKESTATIC, call.method().owner(),
-                    use(call, handle.getTag() == Opcodes.H_INVOKESPECIAL), call.descriptor(), false);
+                    methodName(call, handle.getTag() == Opcodes.H_INVOKESPECIAL), call.descriptor(), false);
         }
         addCast(bridge.instructions, bridge.instructions.getLast(), call);
         bridge.visitInsn(result.getOpcode(Opcodes.IRETURN));
@@ -193,15 +177,9 @@ final class LibraryCalls {
         }
     }
 
-    /** Notes that a replacement is needed and returns the name of the method to call. */
-    private String use(Availability.Call call, boolean isDirect) {
-        Replacements.Method method = call.method();
-        usedClasses.add(method.owner());
-        if (isDirect || !call.dispatch()) {
-            return method.name();
-        }
-        dispatchers.computeIfAbsent(method.owner(), owner -> new TreeSet<>())
-                .add(ClassInfo.key(method.name(), method.descriptor()));
-        return DISPATCHER + method.name();
+    /** Returns the name of the method to call. */
+    private static String methodName(Availability.Call call, boolean isDirect) {
+        String name = call.method().name();
+        return isDirect || !call.dispatch() ? name : DISPATCHER + name;
     }
 }

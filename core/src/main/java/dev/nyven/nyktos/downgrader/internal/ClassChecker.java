@@ -34,7 +34,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Finds everything in the input that is missing on the target and cannot be replaced.
@@ -52,7 +51,6 @@ final class ClassChecker {
     private final LaterSupertypes laterSupertypes;
     private final Set<Problem> problems = new LinkedHashSet<>();
     private final Set<String> reportedUnknown = new HashSet<>();
-    private final Set<String> neededTypes = new TreeSet<>();
 
     // The place that is being checked.
     private ClassNode node;
@@ -74,11 +72,6 @@ final class ClassChecker {
     /** Returns the problems of all classes checked so far. */
     List<Problem> problems() {
         return List.copyOf(problems);
-    }
-
-    /** Returns the replacement classes for the missing types found so far. */
-    Set<String> neededTypes() {
-        return neededTypes;
     }
 
     /**
@@ -369,11 +362,7 @@ final class ClassChecker {
             case Type.OBJECT -> {
                 String name = type.getInternalName();
                 report(availability.checkClass(name));
-                String replacement = availability.replacedType(name);
-                if (replacement != null) {
-                    neededTypes.add(replacement);
-                }
-                needsReplacement |= replacement != null || availability.erasedType(name) != null;
+                needsReplacement |= availability.replacedType(name) != null || availability.erasedType(name) != null;
             }
             default -> {
             }
