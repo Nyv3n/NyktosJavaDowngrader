@@ -1,0 +1,5 @@
+// The replacements run on the lowest target. The compiler checks that they use nothing newer.
+tasks.named('compileJava') {
+    options.release = 8
+    options.compilerArgs << '-Xlint:-options'
+}

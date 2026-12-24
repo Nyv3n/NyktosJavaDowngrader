@@ -6,6 +6,7 @@ dependencyResolutionManagement {
     }
 }
 
+include 'runtime'
 include 'core'
 include 'cli'
 
