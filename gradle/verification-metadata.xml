@@ -5,6 +5,7 @@
       <verify-signatures>false</verify-signatures>
       <trusted-artifacts>
          <trust file=".*-(sources|javadoc)[.]jar" regex="true" reason="Only read by an IDE, never compiled or run"/>
+         <trust group="org[.]apache[.]groovy" file=".*[.](pom|module)" regex="true" reason="An IDE looks up the sources of the Groovy that is part of Gradle"/>
       </trusted-artifacts>
    </configuration>
    <components>
