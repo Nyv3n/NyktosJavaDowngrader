@@ -162,10 +162,10 @@ versions. Each new class or method is replaced or refused with a reason:
 
 | Target | Replaced | Only with an option | Refused |
 |---|---|---|---|
-| 17 | 191 | 3 | 107 |
-| 16 | 238 | 3 | 136 |
-| 11 | 356 | 3 | 275 |
-| 8 | 747 | 3 | 611 |
+| 17 | 195 | 3 | 103 |
+| 16 | 243 | 3 | 131 |
+| 11 | 361 | 3 | 270 |
+| 8 | 756 | 3 | 602 |
 
 The replaced ones include the sequenced collections, `List.of` and similar, new stream and collector
 methods, `String`, `Math`, `Objects`, `Optional`, `Files`, `HexFormat`, `InputStream`, `CompletableFuture`
@@ -194,7 +194,9 @@ com.example.Bad.run(Bad.java:3): java.lang.Thread.startVirtualThread(Runnable) n
 - Types that are replaced, such as `HexFormat`, cannot be in public or protected signatures of the jar,
   except with `sharedReplacements`.
 - `LinkedHashSet` and `LinkedHashMap` have to walk through all elements to find the last one.
-- `RandomGenerator.nextGaussian(mean, deviation)` gives other random values than on Java 21.
+- `nextGaussian(mean, deviation)` and `nextExponential()` of a random generator give other values than on
+  Java 21, with the same distribution.
+- On Java 8 the loggers of `System.getLogger` always write to `java.util.logging`.
 - Serialized records are written as ordinary classes and do not fit to the ones of the original.
 - `strictfp` semantics of Java 17 are not enforced on older versions.
 - On Java 8 a `StringBuilder` cannot be sorted or used as a key of a sorted map.
