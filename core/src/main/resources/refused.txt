@@ -35,7 +35,6 @@ java/lang/Class.isNestmateOf = the target does not know nest hosts
 java/lang/reflect/RecordComponent.* = only the name, the types and the accessor of a component are supported
 java/lang/*.describeConstable = descriptions of constants are not supported
 java/lang/*.resolveConstantDesc = descriptions of constants are not supported
-java/util/random/RandomGenerator.nextExponential = the algorithm is not available, use -Math.log(1 - nextDouble())
 java/util/random/* = the generators of Java 17 are not available
 java/util/SplittableRandom.* = the generators of Java 17 are not available
 java/util/Random.from = the generators of Java 17 are not available

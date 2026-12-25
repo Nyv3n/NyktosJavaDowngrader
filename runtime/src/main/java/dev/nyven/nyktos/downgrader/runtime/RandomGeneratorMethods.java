@@ -71,6 +71,11 @@ public final class RandomGeneratorMethods {
         }
     }
 
+    @Difference("The values are distributed the same, but are not the same values.")
+    public static double nextExponential(Object self) {
+        return Math.abs(Math.log1p(-nextDouble(self)));
+    }
+
     @Difference("For a SplittableRandom the values are distributed the same, but are not the same values.")
     public static double nextGaussian(Object self) {
         return self instanceof Random ? ((Random) self).nextGaussian() : new Random(nextLong(self)).nextGaussian();
