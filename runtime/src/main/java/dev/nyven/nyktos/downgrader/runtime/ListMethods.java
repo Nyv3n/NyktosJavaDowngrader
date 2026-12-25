@@ -1,6 +1,7 @@
 package dev.nyven.nyktos.downgrader.runtime;
 
 import java.util.Collection;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -39,6 +40,9 @@ public final class ListMethods {
     }
 
     public static <E> List<E> reversed(List<E> self) {
+        if (self instanceof LinkedList) {
+            return LinkedListMethods.reversed((LinkedList<E>) self);
+        }
         return self instanceof ReversedList ? ((ReversedList<E>) self).original() : new ReversedList<>(self);
     }
 

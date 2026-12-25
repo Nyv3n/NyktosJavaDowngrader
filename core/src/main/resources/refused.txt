@@ -1,6 +1,5 @@
 # Why something is refused. One rule per line: <class or class.member, * at the end for any rest> = <reason>
 # The first rule that matches is used. A rule without * also wins over a replacement.
-java/util/LinkedList.reversed = the result would have to be a LinkedList, assign the list to a List or Deque variable first
 java/lang/foreign/* = foreign memory needs the virtual machine
 java/lang/ScopedValue* = it is a preview feature
 java/util/concurrent/StructuredTaskScope* = it is a preview feature

@@ -1,7 +1,9 @@
 package dev.nyven.nyktos.downgrader.runtime;
 
 import java.util.AbstractList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
 
 /** A view of a list in reverse order. Changes go to the original. */
 final class ReversedList<E> extends AbstractList<E> implements ReversedCollection {
@@ -46,6 +48,16 @@ final class ReversedList<E> extends AbstractList<E> implements ReversedCollectio
     @Override
     public int size() {
         return original.size();
+    }
+
+    @Override
+    public Iterator<E> iterator() {
+        return listIterator(0);
+    }
+
+    @Override
+    public ListIterator<E> listIterator(int index) {
+        return new ReversedListIterator<>(original, index);
     }
 
     private static int mirror(int index, int size) {
