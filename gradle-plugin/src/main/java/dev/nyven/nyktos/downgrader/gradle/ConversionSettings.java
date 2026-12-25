@@ -12,57 +12,35 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.jvm.toolchain.JavaLauncher;
 
-/** The settings of a conversion. */
+/** Settings shared by the {@code downgrader} block and the tasks. */
 public interface ConversionSettings {
 
-    /**
-     * Returns the Java version the result runs on: 8, 11, 16 or 17.
-     *
-     * @return the property
-     */
+    /** {@return the target version: 8, 11, 16 or 17} */
     @Input
     Property<Integer> getTarget();
 
     /**
-     * Returns the package for the classes that replace what is missing in the JDK of the target. It must
-     * belong to this jar alone. The default is made of the group and name of the project.
-     *
-     * @return the property
+     * {@return the package for the replacement classes, unique to this jar} Defaults to {@code
+     * <group>.<project>.jdk}.
      */
     @Input
     Property<String> getReplacementPackage();
 
-    /**
-     * Returns whether virtual threads are replaced by ordinary threads. Without this they are refused.
-     *
-     * @return the property
-     */
+    /** {@return whether virtual threads are replaced with platform threads} By default they are refused. */
     @Input
     Property<Boolean> getVirtualThreadsAsPlatformThreads();
 
-    /**
-     * Returns another converted jar whose replacement types are used.
-     *
-     * @return the property
-     */
+    /** {@return another converted jar whose replacement types are used} */
     @InputFile
     @Optional
     @PathSensitive(PathSensitivity.NONE)
     RegularFileProperty getSharedReplacements();
 
-    /**
-     * Returns the libraries the jar uses. The default is the compile and runtime class path of the project.
-     *
-     * @return the files
-     */
+    /** {@return the libraries of the jar} Defaults to the compile and runtime class path. */
     @Classpath
     ConfigurableFileCollection getClassPath();
 
-    /**
-     * Returns the Java that runs the downgrader. It must be a JDK 21.
-     *
-     * @return the property
-     */
+    /** {@return the JDK 21 that runs the downgrader} */
     @Nested
     Property<JavaLauncher> getLauncher();
 }

@@ -25,7 +25,7 @@ final class Archive {
         }
     }
 
-    /** The same for every entry, so that the same input always gives the same jar. */
+    /** Fixed, so that the same input gives an identical jar. */
     private static final LocalDateTime ENTRY_TIME = LocalDateTime.of(1980, 2, 1, 0, 0);
 
     private Archive() {
@@ -69,7 +69,7 @@ final class Archive {
                     ? new Entry(path + '/', new byte[0])
                     : new Entry(path, Files.readAllBytes(file)));
         }
-        // The order in which a file system lists files is not fixed.
+        // File systems list files in any order.
         entries.sort((a, b) -> a.path().compareTo(b.path()));
         return entries;
     }

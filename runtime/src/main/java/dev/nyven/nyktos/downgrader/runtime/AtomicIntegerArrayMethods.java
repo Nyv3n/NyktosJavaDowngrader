@@ -2,7 +2,7 @@ package dev.nyven.nyktos.downgrader.runtime;
 
 import java.util.concurrent.atomic.AtomicIntegerArray;
 
-/** Replacements for {@link AtomicIntegerArray}. They use the strongest memory order, which is always allowed. */
+/** Replacements for {@link AtomicIntegerArray}. Always uses the strongest memory order. */
 @Replaces("java.util.concurrent.atomic.AtomicIntegerArray")
 public final class AtomicIntegerArrayMethods {
 

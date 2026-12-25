@@ -6,7 +6,7 @@ import java.util.concurrent.locks.StampedLock;
 @Replaces("java.util.concurrent.locks.StampedLock")
 public final class StampedLockMethods {
 
-    // The low bits of a stamp: 7 bits count the readers, the next one is the write lock.
+    // The low 7 bits of a stamp count the readers, the next bit is the write lock.
     private static final long READERS = 0x7F;
     private static final long WRITE = 0x80;
 

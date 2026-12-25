@@ -22,8 +22,8 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Converts language features that need support by the virtual machine. The code that replaces them goes
- * into the class itself.
+ * Converts records, sealed types, pattern switches and string concatenation. The new code goes into the class
+ * itself.
  */
 final class LanguageFeatures {
 
@@ -32,7 +32,7 @@ final class LanguageFeatures {
     private static final int RECORDS_SINCE = 16;
     private static final int SEALED_TYPES_SINCE = 17;
 
-    /** Constants that hold what is removed from a class. The replacements for {@code Class} read them. */
+    /** Hold the record components and permitted subclasses. Read by the replacements for {@code Class}. */
     private static final String RECORD_FACTS = "$nyktos$record";
     private static final String SEALED_FACTS = "$nyktos$sealed";
 
@@ -42,9 +42,9 @@ final class LanguageFeatures {
     private final NestedAccess nestedAccess;
 
     /**
-     * Creates the conversion for one run.
+     * Creates the converter.
      *
-     * @param nestedAccess the access between nested classes, only needed for Java 8
+     * @param nestedAccess only used for Java 8
      */
     LanguageFeatures(JavaTarget target, NestedAccess nestedAccess) {
         this.target = target;
@@ -97,18 +97,18 @@ final class LanguageFeatures {
         node.methods.addAll(added);
     }
 
-    /** Returns whether a method only passes its own parameters to the call, like the ones of a record. */
+    /** Returns whether a method only forwards its parameters to the call, as in records. */
     private static boolean isWholeMethod(MethodNode method, InvokeDynamicInsnNode call) {
         List<AbstractInsnNode> code = Stream.of(method.instructions.toArray())
                 .filter(instruction -> instruction.getOpcode() >= 0).toList();
         int parameters = code.indexOf(call);
-        // With one slot each, the parameters have the same numbers in the replacement.
+        // Each parameter takes one slot, so the numbers stay the same.
         return code.size() == parameters + 2 && Type.getArgumentTypes(call.desc).length == parameters
                 && IntStream.range(0, parameters).allMatch(i -> code.get(i).getOpcode() == Opcodes.ALOAD
                         && ((VarInsnNode) code.get(i)).var == i);
     }
 
-    /** Exchanges the code, but keeps the labels, because lines and names of variables refer to them. */
+    /** Replaces the code but keeps the labels, which line numbers and variable names need. */
     private static void replaceBody(MethodNode method, MethodNode replacement) {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (instruction.getOpcode() == Opcodes.INVOKEDYNAMIC) {
@@ -140,14 +140,14 @@ final class LanguageFeatures {
     }
 
     private static void addFacts(ClassNode node, String name, String facts) {
-        // Private, because other constants would change the computed serialVersionUID. In an interface
-        // only public ones are allowed.
+        // Private, as other constants would change the default serialVersionUID.
+        // Interfaces only allow public fields.
         int access = isInterface(node) ? Opcodes.ACC_PUBLIC : Opcodes.ACC_PRIVATE;
         node.fields.add(new FieldNode(access | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNTHETIC,
                 name, "Ljava/lang/String;", null, facts));
     }
 
-    /** An annotation can name targets that are newer. On an older version they have no meaning. */
+    /** Removes annotation targets the older version does not know. */
     private void removeUnknownAnnotationTargets(ClassNode node) {
         Set<String> unknown = target.release() < 9 ? Set.of("MODULE", "RECORD_COMPONENT")
                 : target.release() < RECORDS_SINCE ? Set.of("RECORD_COMPONENT") : Set.of();

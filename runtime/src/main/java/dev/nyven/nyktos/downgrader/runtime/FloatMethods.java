@@ -1,6 +1,6 @@
 package dev.nyven.nyktos.downgrader.runtime;
 
-/** Replacements for {@link Float}: the 16 bit format with 5 exponent and 10 fraction bits. */
+/** Replacements for {@link Float}. Implements the 16-bit format (5 exponent bits, 10 fraction bits). */
 @Replaces("java.lang.Float")
 public final class FloatMethods {
 
@@ -26,7 +26,7 @@ public final class FloatMethods {
         int sign = bits >>> 16 & 0x8000;
         if (Float.isNaN(value)) {
             int fraction = bits & 0x7FFFFF;
-            // Every bit of the fraction must have an effect, as in the original.
+            // As in the original, every fraction bit counts.
             return (short) (sign | 0x7C00 | fraction >> 13 | fraction >> 4 & 0x1FF | fraction & 0xF);
         }
         float magnitude = Math.abs(value);

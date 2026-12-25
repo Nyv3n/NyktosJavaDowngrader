@@ -24,7 +24,7 @@ public final class BigIntegerMethods {
         if (self.signum() == 0) {
             return BigInteger.ZERO;
         }
-        // Newton's method from above: the estimates fall until they reach the root.
+        // Newton's method: starts too high and decreases until it reaches the root.
         BigInteger root = BigInteger.ONE.shiftLeft((self.bitLength() + 1) / 2);
         while (true) {
             BigInteger next = root.add(self.divide(root)).shiftRight(1);

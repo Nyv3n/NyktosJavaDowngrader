@@ -23,7 +23,7 @@ public final class FileReaderMethods {
         return new CharsetFileReader(new File(file), charset);
     }
 
-    /** The old class knows only the default charset, so this one reads the file through its own reader. */
+    /** Adds the charset, which the constructors only accept since Java 11. */
     private static final class CharsetFileReader extends FileReader {
 
         private final InputStreamReader reader;

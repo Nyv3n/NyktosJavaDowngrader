@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** The rules of {@code refused.txt}: why something has no replacement. */
+/** Reads the reasons in {@code refused.txt}. */
 final class RefusalReasons {
 
     private final Map<String, String> exact = new HashMap<>();
@@ -30,12 +30,12 @@ final class RefusalReasons {
         });
     }
 
-    /** Returns the reason of a rule for exactly this member, or {@code null}. */
+    /** Returns the reason for exactly this member, or {@code null}. */
     String findExact(String owner, String member) {
         return exact.get(owner + '.' + member);
     }
 
-    /** Returns the reason for a class, or for a member in the form {@code class.member}. */
+    /** Returns the reason for a class or a {@code class.member}. */
     String find(String name) {
         String reason = exact.get(name);
         if (reason != null) {

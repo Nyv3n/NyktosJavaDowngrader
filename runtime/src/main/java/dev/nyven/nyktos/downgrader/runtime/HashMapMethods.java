@@ -13,7 +13,7 @@ public final class HashMapMethods {
         return new HashMap<>(capacity(entries));
     }
 
-    /** Returns the capacity that holds the entries without growing at the default load factor. */
+    /** Returns the capacity needed to hold the entries without resizing. */
     static int capacity(int entries) {
         if (entries < 0) {
             throw new IllegalArgumentException("Negative number of mappings: " + entries);

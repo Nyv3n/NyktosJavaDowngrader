@@ -4,7 +4,7 @@ import java.util.AbstractCollection;
 import java.util.Deque;
 import java.util.Iterator;
 
-/** A view of a deque in reverse order. Changes go to the original. */
+/** A reversed view of a deque. */
 final class ReversedDeque<E> extends AbstractCollection<E> implements Deque<E>, ReversedCollection {
 
     private final Deque<E> original;

@@ -14,37 +14,25 @@ import javax.inject.Inject;
 
 import java.io.IOException;
 
-/** Converts one jar and writes the result to another file. */
+/** Converts a jar to a new file. */
 @CacheableTask
 public abstract class DowngradeJar extends DefaultTask implements ConversionSettings {
 
-    /**
-     * Returns the jar to convert.
-     *
-     * @return the property
-     */
+    /** {@return the jar to convert} */
     @InputFile
     @PathSensitive(PathSensitivity.NONE)
     public abstract RegularFileProperty getInputJar();
 
-    /**
-     * Returns the jar to write.
-     *
-     * @return the property
-     */
+    /** {@return the converted jar} */
     @OutputFile
     public abstract RegularFileProperty getOutputJar();
 
-    /**
-     * Starts programs. Given by Gradle.
-     *
-     * @return the service
-     */
+    /** {@return the service that starts processes} */
     @Inject
     protected abstract ExecOperations getExecOperations();
 
     /**
-     * Converts the jar.
+     * Runs the conversion.
      *
      * @throws IOException if a file cannot be read or written
      */

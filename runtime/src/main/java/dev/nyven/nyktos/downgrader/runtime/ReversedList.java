@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
 
-/** A view of a list in reverse order. Changes go to the original. */
+/** A reversed view of a list. */
 final class ReversedList<E> extends AbstractList<E> implements ReversedCollection {
 
     private final List<E> original;

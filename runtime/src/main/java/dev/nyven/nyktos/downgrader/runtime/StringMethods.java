@@ -85,7 +85,7 @@ public final class StringMethods {
         int indent = endsWithLine ? 0 : Integer.MAX_VALUE;
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
-            // The last line counts even if it is blank: it is the one with the closing quotes.
+            // The last line counts even if blank, as it holds the closing quotes.
             if (!isBlank(line) || i == lines.size() - 1) {
                 indent = Math.min(indent, firstNonBlank(line));
             }

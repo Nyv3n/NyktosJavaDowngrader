@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
-/** Replacements for {@code InstantSource}. On the target every instant source is a {@link Clock}. */
+/** Replacements for {@code InstantSource}. Every source is a {@link Clock}. */
 @Replaces("java.time.InstantSource")
 public final class InstantSourceMethods {
 

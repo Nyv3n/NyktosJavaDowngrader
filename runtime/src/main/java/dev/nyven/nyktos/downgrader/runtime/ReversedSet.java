@@ -4,7 +4,7 @@ import java.util.AbstractSet;
 import java.util.Iterator;
 import java.util.Set;
 
-/** A view of a {@code LinkedHashSet}, or of the keys or entries of a map, in reverse order. */
+/** A reversed view of a {@code LinkedHashSet} or the keys or entries of a map. */
 final class ReversedSet<E> extends AbstractSet<E> implements ReversedCollection {
 
     private final Set<E> original;

@@ -1,6 +1,6 @@
 package dev.nyven.nyktos.downgrader.internal;
 
-/** The folders of a multi-release jar, such as {@code META-INF/versions/17/}. */
+/** The version folders of multi-release jars, e.g. {@code META-INF/versions/17/}. */
 final class VersionFolder {
 
     static final String PREFIX = "META-INF/versions/";
@@ -9,7 +9,7 @@ final class VersionFolder {
     private VersionFolder() {
     }
 
-    /** Returns the version of the folder a path is in, or 0 if it is in none. */
+    /** Returns the version of a path, or 0 outside a version folder. */
     static int of(String path) {
         if (!path.startsWith(PREFIX)) {
             return 0;

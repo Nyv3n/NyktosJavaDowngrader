@@ -168,7 +168,7 @@ public final class MathMethods {
             return c; // a * b could become infinite on the way
         }
         BigDecimal product = new BigDecimal(a).multiply(new BigDecimal(b));
-        // An exact zero has no sign as a BigDecimal.
+        // BigDecimal has no negative zero.
         return c == 0 ? (product.signum() == 0 ? a * b + c : product.doubleValue())
                 : product.add(new BigDecimal(c)).doubleValue();
     }

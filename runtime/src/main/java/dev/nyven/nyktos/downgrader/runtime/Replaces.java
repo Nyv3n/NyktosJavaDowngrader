@@ -6,16 +6,18 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a class whose static methods replace newer members of a JDK class.
+ * Marks a class with static replacement methods.
  *
- * <p>A static method has the name and parameters of the original. An instance method gets the object as
- * additional first parameter. A constant becomes a method without parameters. A constructor becomes a
- * method with the name {@code create}. Every method behaves like the original, unless it has a
- * {@link Difference}.
+ * <p>Names and parameters match the original, with these exceptions:
+ * <ul>
+ * <li>Instance methods take the object as first parameter.
+ * <li>Constants are methods without parameters.
+ * <li>Constructors are methods named {@code create}.
+ * </ul>
  */
 @Retention(RetentionPolicy.CLASS)
 @Target(ElementType.TYPE)
 @interface Replaces {
-    /** The names of the JDK classes. */
+    /** The names of the replaced classes. */
     String[] value();
 }

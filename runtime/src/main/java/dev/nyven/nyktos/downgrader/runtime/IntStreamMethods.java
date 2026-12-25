@@ -41,7 +41,7 @@ public final class IntStreamMethods {
         });
     }
 
-    /** The elements before the first one that does not match, or all from there on. */
+    /** Implements {@code takeWhile} and {@code dropWhile}. */
     private static final class Prefix implements Spliterator.OfInt {
 
         private final Spliterator.OfInt source;

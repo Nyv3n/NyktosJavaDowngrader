@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** The libraries the input uses, as the target release sees them. */
+/** The class path, as seen by the target version. */
 final class ClassPath implements ClassSource, Closeable {
 
     private final int release;

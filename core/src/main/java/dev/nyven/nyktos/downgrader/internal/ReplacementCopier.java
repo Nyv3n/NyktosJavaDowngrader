@@ -20,8 +20,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Prepares the replacement classes that a converted jar needs. Starts at the converted classes and follows
- * everything they use. Static methods that nothing uses are left out.
+ * Collects the replacement classes a jar needs. Follows all references from the converted classes and drops
+ * unused static methods.
  */
 final class ReplacementCopier {
 
@@ -49,7 +49,7 @@ final class ReplacementCopier {
         this.replacements = replacements;
     }
 
-    /** Returns what the given classes need, sorted by name. */
+    /** Returns the required classes, sorted by name. */
     List<ClassNode> copy(List<ClassNode> users) {
         users.forEach(user -> user.accept(finder));
         while (!open.isEmpty()) {
@@ -58,7 +58,7 @@ final class ReplacementCopier {
         for (ClassNode copy : copies.values()) {
             copy.methods.removeIf(method -> isOptional(copy.name, method)
                     && !usedMethods.contains(key(copy.name, method.name, method.desc)));
-            // This list can name classes that only an unused method needs.
+            // May list classes that only a dropped method used.
             copy.innerClasses.removeIf(nested -> replacements.classNode(nested.name) != null
                     && !copies.containsKey(nested.name));
         }
@@ -109,8 +109,8 @@ final class ReplacementCopier {
     }
 
     /**
-     * Returns whether a method can be left out. A class that replaces a type stays complete, because other
-     * jars can share it.
+     * Returns whether an unused method can be dropped. Replaced types stay complete, as other jars can share
+     * them.
      */
     private boolean isOptional(String className, MethodNode method) {
         return (method.access & Opcodes.ACC_STATIC) != 0 && !method.name.equals("<clinit>")
@@ -121,7 +121,7 @@ final class ReplacementCopier {
         return owner + '.' + ClassInfo.key(name, descriptor);
     }
 
-    /** Copies a class without its annotations, which are only for the downgrader. */
+    /** Copies a class without the internal annotations. */
     private ClassNode copyOf(String name) {
         ClassNode node = new ClassNode();
         replacements.classNode(name).accept(node);
@@ -137,10 +137,7 @@ final class ReplacementCopier {
                 : new ArrayList<>(annotations.stream().filter(a -> a.desc.startsWith("Ljava/")).toList());
     }
 
-    /**
-     * Writes a method that calls the own method of the object if its class has one, and the replacement
-     * otherwise.
-     */
+    /** Generates a method that prefers a method declared by the object's class over the replacement. */
     private MethodNode dispatcher(String owner, String name, String descriptor) {
         MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC,
                 LibraryCalls.DISPATCHER + name, descriptor, null, null);

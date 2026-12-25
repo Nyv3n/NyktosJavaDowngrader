@@ -17,7 +17,7 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
 
 import java.util.Locale;
 
-/** Converts the jar of a Java project to an older Java version whenever it is built. */
+/** Converts the jar of a project during the build. */
 public final class DowngraderPlugin implements Plugin<Project> {
 
     private static final int TOOL_JAVA_VERSION = 21;
@@ -43,7 +43,7 @@ public final class DowngraderPlugin implements Plugin<Project> {
                 project.getConfigurations().named(main.getRuntimeClasspathConfigurationName()));
     }
 
-    /** Makes a package of group and name, such as {@code com.example.my_mod.jdk}. */
+    /** Returns the default package, e.g. {@code com.example.my_mod.jdk}. */
     private static String defaultPackage(Project project) {
         String name = project.getGroup() + "." + project.getName() + ".jdk";
         return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_.]", "_")

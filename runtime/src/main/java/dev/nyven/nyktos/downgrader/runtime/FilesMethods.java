@@ -24,7 +24,7 @@ public final class FilesMethods {
     }
 
     public static String readString(Path file, Charset charset) throws IOException {
-        // A decoder reports malformed input, new String(...) would replace it silently.
+        // Unlike new String(...), a decoder reports malformed input.
         return charset.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(file))).toString();
     }
 

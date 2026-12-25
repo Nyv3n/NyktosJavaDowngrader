@@ -9,8 +9,8 @@ import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
 /**
- * Replacements for {@code RandomGenerator}. On the target a generator is a {@link Random} or a
- * {@link SplittableRandom}. With the same seed the results are the same as on Java 21.
+ * Replacements for {@code RandomGenerator}. Generators are either {@link Random} or {@link SplittableRandom}.
+ * Equal seeds give the same values as on Java 21, unless noted.
  */
 @Replaces("java.util.random.RandomGenerator")
 public final class RandomGeneratorMethods {

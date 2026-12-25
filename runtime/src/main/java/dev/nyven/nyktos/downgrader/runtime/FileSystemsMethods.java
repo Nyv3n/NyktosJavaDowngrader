@@ -26,7 +26,7 @@ public final class FileSystemsMethods {
             try {
                 return provider.newFileSystem(path, environment);
             } catch (UnsupportedOperationException e) {
-                // This provider does not know the file type. Ask the next one.
+                // Not supported by this provider, try the next one.
             }
         }
         throw new ProviderNotFoundException("Provider not found");

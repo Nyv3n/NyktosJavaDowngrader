@@ -22,13 +22,12 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Finds places that use an object as an interface its class got after the target release, such as an
- * {@code ExecutorService} as {@code AutoCloseable}. The virtual machine would only notice when the
- * interface is called.
+ * Finds objects used as an interface that their class only implements in newer versions, e.g. {@code
+ * ExecutorService} as {@code AutoCloseable}. The JVM would only fail when the interface is called.
  */
 final class LaterSupertypes {
 
-    /** Interfaces of all targets that existing JDK classes got later. */
+    /** Interfaces that exist on every target but were added to JDK classes later. */
     private static final Set<String> INTERFACES = Set.of("java/lang/AutoCloseable", "java/lang/Comparable");
 
     private final ClassWorld target;
@@ -39,7 +38,7 @@ final class LaterSupertypes {
         this.newest = newest;
     }
 
-    /** Returns the instructions with a problem, and what is wrong with each. */
+    /** Returns the invalid instructions with a description. */
     Map<AbstractInsnNode, String> find(ClassNode node, MethodNode method) throws IOException {
         Map<AbstractInsnNode, String> problems = new LinkedHashMap<>();
         if (!mentionsInterface(method)) {
@@ -88,7 +87,7 @@ final class LaterSupertypes {
         return false;
     }
 
-    /** Returns the types an instruction expects on top of the stack, as far as they matter here. */
+    /** Returns the relevant types an instruction expects on the stack. */
     private static List<Type> operands(MethodNode method, AbstractInsnNode instruction) {
         List<Type> types = new ArrayList<>();
         if (instruction instanceof MethodInsnNode call) {
@@ -109,7 +108,7 @@ final class LaterSupertypes {
         return world.withSupertypes(name).stream().anyMatch(info -> info.name().equals(parent));
     }
 
-    /** Answers the questions of the analyzer from the class files instead of loaded classes. */
+    /** Resolves types from class files instead of loading them. */
     private final class Types extends SimpleVerifier {
 
         Types(ClassNode node) {
@@ -147,7 +146,7 @@ final class LaterSupertypes {
             if (parent.getSort() == Type.ARRAY || type.getSort() == Type.ARRAY) {
                 return parent.getSort() != Type.ARRAY || type.getSort() == Type.ARRAY;
             }
-            // Unknown classes and interfaces pass, as in the virtual machine.
+            // Accepts unknown classes and interfaces, like the JVM.
             if (isInterface(parent) || find(type) == null || find(parent) == null) {
                 return true;
             }

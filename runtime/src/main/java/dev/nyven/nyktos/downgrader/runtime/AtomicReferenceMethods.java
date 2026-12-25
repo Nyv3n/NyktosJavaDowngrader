@@ -2,7 +2,7 @@ package dev.nyven.nyktos.downgrader.runtime;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Replacements for {@link AtomicReference}. They use the strongest memory order, which is always allowed. */
+/** Replacements for {@link AtomicReference}. Always uses the strongest memory order. */
 @Replaces("java.util.concurrent.atomic.AtomicReference")
 public final class AtomicReferenceMethods {
 

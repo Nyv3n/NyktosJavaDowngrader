@@ -13,14 +13,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What other classes can see of a class.
+ * The declaration of a class.
  *
  * @param name       the internal name
- * @param access     the access flags of the class
+ * @param access     the access flags
  * @param superName  the internal name of the superclass, or {@code null}
  * @param interfaces the internal names of the interfaces
- * @param members    the access flags of all fields and methods, by {@link #key}
- * @param preview    whether the class is a preview API of the JDK
+ * @param members    the access flags of all members by {@link #key}
+ * @param preview    whether the class is a preview API
  */
 record ClassInfo(String name, int access, String superName, List<String> interfaces, Map<String, Integer> members,
                  boolean preview) {
@@ -29,7 +29,7 @@ record ClassInfo(String name, int access, String superName, List<String> interfa
         return name + ' ' + descriptor;
     }
 
-    /** Reads a class. Members that are a preview API of the JDK are left out. */
+    /** Reads a class without its preview members. */
     static ClassInfo read(byte[] content) {
         Reader reader = new Reader();
         new ClassReader(content).accept(reader,
@@ -43,7 +43,7 @@ record ClassInfo(String name, int access, String superName, List<String> interfa
         return reader.result();
     }
 
-    /** The package and the nested name of the annotation differ between the JDK releases. */
+    /** The package of the annotation differs between JDK versions. */
     private static boolean isPreviewAnnotation(String descriptor) {
         return descriptor.startsWith("Ljdk/internal/") && descriptor.contains("/PreviewFeature");
     }

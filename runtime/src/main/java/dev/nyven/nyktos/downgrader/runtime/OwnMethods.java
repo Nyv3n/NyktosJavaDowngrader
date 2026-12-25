@@ -7,10 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Finds methods that a class outside the JDK declares itself, although the JDK of the target does not
- * know them. Such a method must win over the replacement, as it overrides the original.
- */
+/** Finds methods that a class outside the JDK declares itself. They take precedence over the replacement. */
 public final class OwnMethods {
 
     private static final ClassValue<Map<String, Optional<Method>>> CACHE =
@@ -24,7 +21,7 @@ public final class OwnMethods {
     private OwnMethods() {
     }
 
-    /** Returns the method, or {@code null}. The key is the name with the descriptors of the parameters. */
+    /** Finds a method by name and parameter descriptors. Returns {@code null} if there is none. */
     public static Method find(Object self, String key) {
         Class<?> type = self.getClass();
         if (type.getClassLoader() == null) {
@@ -39,7 +36,7 @@ public final class OwnMethods {
         return method.orElse(null);
     }
 
-    /** Calls the method and passes on the exception it throws. */
+    /** Calls a method and rethrows its exceptions. */
     public static Object invoke(Method method, Object self, Object[] arguments) {
         try {
             return method.invoke(self, arguments);

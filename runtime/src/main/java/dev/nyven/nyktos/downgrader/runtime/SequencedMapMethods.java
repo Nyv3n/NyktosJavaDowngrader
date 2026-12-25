@@ -9,11 +9,7 @@ import java.util.NavigableMap;
 import java.util.Set;
 import java.util.SortedMap;
 
-/**
- * Replacements for {@code SequencedMap}, {@link LinkedHashMap} and {@link SortedMap}.
- *
- * <p>On the target only {@link LinkedHashMap} and {@link SortedMap} have a first and a last entry.
- */
+/** Replacements for {@code SequencedMap}, {@link LinkedHashMap} and {@link SortedMap}. */
 @Replaces({"java.util.SequencedMap", "java.util.LinkedHashMap", "java.util.SortedMap", "java.util.NavigableMap",
         "java.util.TreeMap", "java.util.concurrent.ConcurrentSkipListMap"})
 @Difference("The last entry of a LinkedHashMap is found by going through the whole map.")

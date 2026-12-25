@@ -12,10 +12,8 @@ import java.util.Set;
 import java.util.SortedSet;
 
 /**
- * Replacements for {@code SequencedCollection} and {@code SequencedSet}.
- *
- * <p>On the target only {@link List}, {@link Deque}, {@link LinkedHashSet} and {@link SortedSet} have a
- * first and a last element.
+ * Replacements for {@code SequencedCollection} and {@code SequencedSet}. Supports {@link List}, {@link
+ * Deque}, {@link LinkedHashSet} and {@link SortedSet}.
  */
 @Replaces({"java.util.SequencedCollection", "java.util.SequencedSet", "java.util.LinkedHashSet"})
 @Difference("The last element of a LinkedHashSet is found by going through the whole set.")

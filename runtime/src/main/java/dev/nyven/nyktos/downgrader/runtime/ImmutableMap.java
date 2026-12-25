@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
-/** The map behind {@code Map.of}: cannot be changed and has no {@code null}. */
+/** An immutable map without {@code null}, as returned by {@code Map.of}. */
 final class ImmutableMap<K, V> extends AbstractMap<K, V> implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -18,7 +18,7 @@ final class ImmutableMap<K, V> extends AbstractMap<K, V> implements Serializable
     @SuppressWarnings("serial") // as serializable as its elements
     private final Map<K, V> elements;
 
-    /** Takes over the map without a copy. */
+    /** Uses the map without copying it. */
     ImmutableMap(LinkedHashMap<K, V> elements) {
         this.elements = Collections.unmodifiableMap(elements);
     }

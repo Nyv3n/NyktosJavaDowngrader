@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** One run of the downgrader: reads the input, checks and converts it, and writes the output. */
+/** Converts one jar or folder. */
 public final class Conversion {
 
     static final int NEWEST_RELEASE = 21;
@@ -44,10 +44,10 @@ public final class Conversion {
     }
 
     /**
-     * Converts a jar or folder.
+     * Runs a conversion.
      *
-     * @param settings what to convert and how
-     * @return the problems. If there are any, nothing was written.
+     * @param settings the settings
+     * @return the problems. Nothing is written if there are any.
      * @throws IOException if a file cannot be read or written
      */
     public static List<Problem> run(Settings settings) throws IOException {
@@ -84,7 +84,7 @@ public final class Conversion {
     }
 
     private List<Archive.Entry> convert(List<Archive.Entry> input) throws IOException {
-        // The target ignores version folders of newer releases, so their classes are not needed.
+        // The target ignores newer version folders.
         List<Archive.Entry> entries = input.stream()
                 .filter(entry -> VersionFolder.of(entry.path()) <= target.release())
                 .filter(entry -> target.release() >= VersionFolder.FIRST
@@ -144,7 +144,7 @@ public final class Conversion {
         return majorVersion(entry.content()) > target.classVersion();
     }
 
-    /** Converts a class and adds it to {@code users} if it uses replacements. */
+    /** Converts a class. Adds it to {@code users} if it needs replacements. */
     private Archive.Entry convertClass(Archive.Entry entry, ClassNode node, ClassChecker checker,
                                        LibraryCalls calls, Remapper typeNames, List<ClassNode> users)
             throws IOException {
@@ -160,7 +160,7 @@ public final class Conversion {
             users.add(result);
         }
         result.version = Math.min(result.version, target.classVersion());
-        // Attributes that ASM does not know point into the constant pool, so it must stay the same then.
+        // Unknown attributes refer to the constant pool, so it has to be kept.
         ClassWriter writer = new ClassWriter(hasUnknownAttributes(result) ? new ClassReader(entry.content()) : null,
                 ClassWriter.COMPUTE_MAXS);
         result.accept(writer);
@@ -198,7 +198,7 @@ public final class Conversion {
         converted.add(new Archive.Entry(LIST_FILE, names.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
-    /** Checks the result against the target, this time without any replacements. */
+    /** Checks the result again, without allowing replacements. */
     private void verify(List<Archive.Entry> converted, JdkApi jdk, ClassSource libraries) throws IOException {
         Map<Archive.Entry, ClassNode> nodes = readClasses(converted);
         Availability availability = new Availability(jdk, target.release(), NEWEST_RELEASE, describe(nodes),
@@ -215,7 +215,7 @@ public final class Conversion {
         return name == null ? "replacements" : name.replace('.', '/');
     }
 
-    /** Returns the types another converted jar has as replacements: full name by simple name. */
+    /** Reads the replacement types of the shared jar, by simple name. */
     private Map<String, String> readSharedReplacements() throws IOException {
         Map<String, String> shared = new HashMap<>();
         if (settings.sharedReplacements() == null) {
@@ -227,12 +227,12 @@ public final class Conversion {
                         .forEach(name -> shared.put(name.substring(name.lastIndexOf('/') + 1), name));
             }
         }
-        // Only types must be the same in both jars. The other classes hold nothing but static methods.
+        // Only types have to be shared. The other classes just have static methods.
         shared.keySet().retainAll(Replacements.typeClasses());
         return shared;
     }
 
-    /** Reads all classes. A class that cannot be read is a problem and is left out. */
+    /** Reads all classes. Invalid ones are reported and skipped. */
     private Map<Archive.Entry, ClassNode> readClasses(List<Archive.Entry> entries) {
         Map<Archive.Entry, ClassNode> nodes = new LinkedHashMap<>();
         for (Archive.Entry entry : entries) {
@@ -256,7 +256,7 @@ public final class Conversion {
         return nodes;
     }
 
-    /** A class in a version folder replaces the class of the same name in the lower ones. */
+    /** Classes in higher version folders override those in lower ones. */
     private static Map<String, ClassInfo> describe(Map<Archive.Entry, ClassNode> nodes) {
         Map<String, ClassInfo> classes = new HashMap<>();
         nodes.entrySet().stream()
@@ -266,7 +266,7 @@ public final class Conversion {
         return classes;
     }
 
-    /** Returns why a class file is not accepted, or {@code null} if it is. */
+    /** Returns why a class file is rejected, or {@code null}. */
     private static String checkVersion(byte[] content) {
         if (!isClassFile(content)) {
             return "not a class file";
@@ -296,7 +296,7 @@ public final class Conversion {
         }
     }
 
-    /** Returns the path of the first class in a nested jar that is newer than the target, or {@code null}. */
+    /** Returns the first class in a nested jar that is too new, or {@code null}. */
     private String findNewerClass(Archive.Entry jar) throws IOException {
         for (Archive.Entry entry : Archive.readJar(jar.content())) {
             if (VersionFolder.of(entry.path()) > target.release()) {

@@ -12,10 +12,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** All classes that exist when the input runs on one JDK release: the JDK, the input, the class path. */
+/** All classes of one JDK version, the input and the class path. */
 final class ClassWorld {
 
-    /** A field or method, with the class that declares it. */
+    /** A member and its declaring class. */
     record Member(ClassInfo owner, int access) {
 
         boolean isAbstract() {
@@ -45,7 +45,7 @@ final class ClassWorld {
         return release;
     }
 
-    /** Returns the class, or {@code null} if it does not exist. The JDK comes first, as at run time. */
+    /** Finds a class, or returns {@code null}. The JDK takes precedence, as at runtime. */
     ClassInfo find(String name) throws IOException {
         if (found.containsKey(name)) {
             return found.get(name);
@@ -68,12 +68,12 @@ final class ClassWorld {
         return jdkClasses.contains(name);
     }
 
-    /** Returns whether the class comes from the class path. */
+    /** Returns whether a class is from the class path. */
     boolean isLibraryClass(String name) throws IOException {
         return find(name) != null && !jdkClasses.contains(name) && !input.containsKey(name);
     }
 
-    /** Finds a field or method the way the virtual machine does. Returns {@code null} if there is none. */
+    /** Resolves a member like the JVM. Returns {@code null} if there is none. */
     Member findMember(String owner, String name, String descriptor) throws IOException {
         if (name.equals("<init>")) {
             ClassInfo info = find(owner);
@@ -95,7 +95,7 @@ final class ClassWorld {
         return best;
     }
 
-    /** A redeclaration in a subinterface wins. Between unrelated interfaces, a default method wins. */
+    /** Prefers subinterfaces, then default methods. */
     private boolean isMoreSpecific(Member member, Member other) throws IOException {
         if (withSupertypes(member.owner().name()).contains(other.owner())) {
             return true;
@@ -104,7 +104,7 @@ final class ClassWorld {
                 && !withSupertypes(other.owner().name()).contains(member.owner());
     }
 
-    /** Returns the class and all its supertypes that exist, superclasses before interfaces. */
+    /** Returns a class and its supertypes, superclasses first. */
     Collection<ClassInfo> withSupertypes(String name) throws IOException {
         Map<String, ClassInfo> result = new LinkedHashMap<>();
         for (ClassInfo info = find(name); info != null; info = superclass(info)) {
@@ -141,7 +141,7 @@ final class ClassWorld {
         return access == null ? null : new Member(info, access);
     }
 
-    /** Methods such as {@code MethodHandle.invoke} are called with the descriptor of the call site. */
+    /** These methods accept any descriptor, e.g. {@code MethodHandle.invoke}. */
     private static boolean hasFreeDescriptors(String owner) {
         return owner.equals("java/lang/invoke/MethodHandle") || owner.equals("java/lang/invoke/VarHandle");
     }

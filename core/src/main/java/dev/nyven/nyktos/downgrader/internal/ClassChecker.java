@@ -36,10 +36,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Finds everything in the input that is missing on the target and cannot be replaced.
+ * Finds everything that is missing on the target and cannot be replaced.
  *
- * <p>Debug data (the types of local variables) and the list of nested classes are not checked: they
- * have no effect on how a class runs.
+ * <p>Local variable types and the list of nested classes are skipped, the JVM does not need them.
  */
 final class ClassChecker {
 
@@ -52,16 +51,16 @@ final class ClassChecker {
     private final Set<Problem> problems = new LinkedHashSet<>();
     private final Set<String> reportedUnknown = new HashSet<>();
 
-    // The place that is being checked.
+    // The current position.
     private ClassNode node;
     private String member;
     private int line;
     private boolean needsReplacement;
 
     /**
-     * Creates a checker for one run.
+     * Creates a checker.
      *
-     * @param replacements the replacements, or {@code null} to check a result that must not need any
+     * @param replacements the replacements, or {@code null} to allow none
      */
     ClassChecker(Availability availability, Replacements replacements) {
         this.availability = availability;
@@ -69,7 +68,7 @@ final class ClassChecker {
         laterSupertypes = new LaterSupertypes(availability.target(), availability.newest());
     }
 
-    /** Returns the problems of all classes checked so far. */
+    /** Returns the problems found so far. */
     List<Problem> problems() {
         return List.copyOf(problems);
     }
@@ -77,7 +76,7 @@ final class ClassChecker {
     /**
      * Checks a class.
      *
-     * @return whether the class uses something that has a replacement
+     * @return whether it uses anything that is replaced
      */
     boolean check(ClassNode node) throws IOException {
         this.node = node;
@@ -133,7 +132,7 @@ final class ClassChecker {
         }
     }
 
-    /** Checks what other jars see, and that no two methods become the same. */
+    /** Checks for replacement types in the API and for signatures that clash after the conversion. */
     private void checkSignatures() throws IOException {
         Set<String> signatures = new HashSet<>();
         for (MethodNode method : node.methods) {
@@ -239,7 +238,7 @@ final class ClassChecker {
         }
     }
 
-    /** Frames matter: the virtual machine loads these classes when it verifies the method. */
+    /** The JVM loads these classes during verification. */
     private void checkFrameTypes(List<Object> types) throws IOException {
         if (types == null) {
             return;
@@ -270,7 +269,7 @@ final class ClassChecker {
         }
     }
 
-    /** A constructor is only replaced in {@code new X(...)}, where the compiler writes "new" and "dup". */
+    /** Only {@code new X(...)} can be replaced, which compiles to "new" and "dup". */
     private static boolean isPlainConstructorCall(MethodNode method, MethodInsnNode call) {
         boolean found = false;
         for (AbstractInsnNode instruction : method.instructions) {
@@ -307,7 +306,7 @@ final class ClassChecker {
         }
     }
 
-    /** A class literal of such a type would mean another class after the conversion. */
+    /** After the conversion the literal would be a different class. */
     private void checkLiteral(Type type) throws IOException {
         Type element = type.getSort() == Type.ARRAY ? type.getElementType() : type;
         if (element.getSort() == Type.OBJECT && availability.erasedType(element.getInternalName()) != null) {
@@ -315,7 +314,7 @@ final class ClassChecker {
         }
     }
 
-    /** Checks a member and returns how to replace it, or {@code null} if that is not needed or possible. */
+    /** Checks a member. Returns the changed call, or {@code null}. */
     private Availability.Call checkMember(String owner, String name, String descriptor) throws IOException {
         checkClass(owner);
         Availability.Answer answer = availability.findMember(owner, name, descriptor);
@@ -341,7 +340,7 @@ final class ClassChecker {
         }
     }
 
-    /** Checks a class given by its internal name, or an array type given by its descriptor. */
+    /** Checks a class name or an array descriptor. */
     private void checkClass(String name) throws IOException {
         checkType(Type.getObjectType(name));
     }
@@ -403,7 +402,7 @@ final class ClassChecker {
     private void checkAnnotation(AnnotationNode annotation) throws IOException {
         Availability.Missing missing = availability.checkClass(Type.getType(annotation.desc).getInternalName());
         if (missing != null) {
-            // The virtual machine ignores an annotation without a class. Many libraries rely on that.
+            // The JVM ignores missing annotations, and many libraries rely on that.
             if (!missing.unknown()) {
                 report(missing);
             }
@@ -455,7 +454,7 @@ final class ClassChecker {
         return 0;
     }
 
-    /** Collects the internal names of all classes in a generic signature. */
+    /** Collects the class names in a generic signature. */
     private static final class ClassNames extends SignatureVisitor {
 
         private final List<String> names;

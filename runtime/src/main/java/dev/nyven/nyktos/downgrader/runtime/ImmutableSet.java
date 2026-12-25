@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/** The set behind {@code Set.of}: cannot be changed and has no {@code null}. */
+/** An immutable set without {@code null}, as returned by {@code Set.of}. */
 final class ImmutableSet<E> extends AbstractSet<E> implements Serializable {
 
     private static final long serialVersionUID = 1L;

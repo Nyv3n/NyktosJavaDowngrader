@@ -81,7 +81,7 @@ public final class FutureMethods {
         }
     }
 
-    /** Reads the result of a finished task, also while the current thread is interrupted. */
+    /** Reads the result of a completed task, even if the current thread is interrupted. */
     private static final class Uninterruptible {
 
         static <V> V get(Future<V> future) {

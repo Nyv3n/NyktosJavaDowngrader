@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
-/** Passes the messages to {@code java.util.logging}, which is what the JDK does by default. */
+/** Logs to {@code java.util.logging}, the default of the JDK. */
 final class SystemLoggerImpl implements SystemLogger {
 
     private final Logger logger;
@@ -37,7 +37,7 @@ final class SystemLoggerImpl implements SystemLogger {
         write(level, bundle == null ? defaultBundle : bundle, format, parameters, null);
     }
 
-    // The texts of the next three are complete. They are not looked up in the default bundle.
+    // These messages are final and not looked up in the bundle.
 
     @Override
     public void log(Level level, Supplier<String> message) {
@@ -74,7 +74,7 @@ final class SystemLoggerImpl implements SystemLogger {
         logger.log(record);
     }
 
-    /** The logger would name this class as the origin of the message. */
+    /** Sets the caller. The logger would use this class instead. */
     private static void setCaller(LogRecord record) {
         String ownName = SystemLogger.class.getName();
         for (StackTraceElement element : new Throwable().getStackTrace()) {

@@ -10,10 +10,7 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.SplittableRandom;
 
-/**
- * Type checks for interfaces and classes that existing JDK classes got later. In signatures the
- * downgrader replaces these types by an older one, so {@code instanceof} needs a method.
- */
+/** Type checks and casts for types that JDK classes only implement in newer versions. */
 public final class ErasedTypes {
 
     private ErasedTypes() {

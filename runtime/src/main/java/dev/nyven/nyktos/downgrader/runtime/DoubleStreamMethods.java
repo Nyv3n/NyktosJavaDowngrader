@@ -41,7 +41,7 @@ public final class DoubleStreamMethods {
         });
     }
 
-    /** The elements before the first one that does not match, or all from there on. */
+    /** Implements {@code takeWhile} and {@code dropWhile}. */
     private static final class Prefix implements Spliterator.OfDouble {
 
         private final Spliterator.OfDouble source;

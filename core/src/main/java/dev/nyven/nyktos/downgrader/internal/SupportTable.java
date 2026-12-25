@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-/** Lists everything in {@code java.base} that is newer than a target. */
+/** Lists the parts of {@code java.base} that are missing on a target. */
 public final class SupportTable {
 
     private static final String COMPILER_SUPPORT = "java/lang/runtime/";
@@ -28,9 +28,9 @@ public final class SupportTable {
     }
 
     /**
-     * Creates the table.
+     * Creates the list.
      *
-     * @param target the Java version to compare with
+     * @param target the target
      * @return the entries, sorted by class
      * @throws IOException if the JDK cannot be read
      */
@@ -66,7 +66,7 @@ public final class SupportTable {
         }
     }
 
-    /** A public class inside a class that is not public cannot be used. */
+    /** A class nested in a non-public class is not accessible. */
     private boolean isReachable(ClassInfo info) throws IOException {
         if ((info.access() & Opcodes.ACC_PUBLIC) == 0) {
             return false;

@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Iterator;
 
-/** The command line of the downgrader. */
+/** The command line interface. */
 public final class Main {
 
     private static final String USAGE = """
@@ -39,7 +39,7 @@ public final class Main {
     }
 
     /**
-     * Runs the program and ends the process.
+     * Runs the program and exits.
      *
      * @param args the arguments
      */
@@ -48,11 +48,11 @@ public final class Main {
     }
 
     /**
-     * Runs the program.
+     * Runs the program without exiting.
      *
      * @param args the arguments
-     * @param out  receives the help text
-     * @param err  receives problems and errors
+     * @param out  the standard output
+     * @param err  the error output
      * @return the exit code
      */
     public static int run(String[] args, PrintStream out, PrintStream err) {

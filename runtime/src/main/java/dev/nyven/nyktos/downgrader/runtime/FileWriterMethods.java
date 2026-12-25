@@ -31,7 +31,7 @@ public final class FileWriterMethods {
         return new CharsetFileWriter(new File(file), charset, append);
     }
 
-    /** The old class knows only the default charset, so this one writes the file through its own writer. */
+    /** Adds the charset, which the constructors only accept since Java 11. */
     private static final class CharsetFileWriter extends FileWriter {
 
         private final OutputStreamWriter writer;

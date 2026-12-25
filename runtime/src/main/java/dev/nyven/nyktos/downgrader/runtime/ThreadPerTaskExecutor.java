@@ -10,7 +10,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 
-/** Starts a new thread for every task. */
+/** Starts a new thread for each task. */
 final class ThreadPerTaskExecutor extends AbstractExecutorService {
 
     private final ThreadFactory factory;

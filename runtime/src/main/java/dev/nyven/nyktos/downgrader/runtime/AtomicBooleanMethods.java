@@ -2,7 +2,7 @@ package dev.nyven.nyktos.downgrader.runtime;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Replacements for {@link AtomicBoolean}. They use the strongest memory order, which is always allowed. */
+/** Replacements for {@link AtomicBoolean}. Always uses the strongest memory order. */
 @Replaces("java.util.concurrent.atomic.AtomicBoolean")
 public final class AtomicBooleanMethods {
 

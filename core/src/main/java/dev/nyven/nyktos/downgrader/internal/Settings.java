@@ -6,15 +6,15 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * The settings of one run.
+ * The settings of a conversion.
  *
  * @param input                           the jar or folder to convert
  * @param output                          the jar or folder to write
- * @param target                          the Java version the result runs on
- * @param classPath                       the libraries the input uses
+ * @param target                          the target version
+ * @param classPath                       the libraries of the input
  * @param replacementPackage              the package for the replacements, or {@code null}
- * @param sharedReplacements              a converted jar whose replacement types are used, or {@code null}
- * @param virtualThreadsAsPlatformThreads whether ordinary threads may replace virtual threads
+ * @param sharedReplacements              the jar with shared replacement types, or {@code null}
+ * @param virtualThreadsAsPlatformThreads whether virtual threads are replaced
  */
 public record Settings(Path input, Path output, JavaTarget target, List<Path> classPath, String replacementPackage,
                        Path sharedReplacements, boolean virtualThreadsAsPlatformThreads) {

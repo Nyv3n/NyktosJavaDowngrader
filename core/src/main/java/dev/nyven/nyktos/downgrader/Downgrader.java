@@ -11,7 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
-/** Converts compiled classes, so that they run on an older Java version. */
+/** Converts compiled classes to an older Java version. */
 public final class Downgrader {
 
     private final Settings settings;
@@ -24,32 +24,26 @@ public final class Downgrader {
                 builder.virtualThreadsAsPlatformThreads);
     }
 
-    /**
-     * Starts the setup of a conversion.
-     *
-     * @return a new builder
-     */
+    /** {@return a builder for a new conversion} */
     public static Builder builder() {
         return new Builder();
     }
 
     /**
-     * Converts the input. If something cannot be converted, nothing is written and the result holds
-     * all problems.
+     * Runs the conversion. Nothing is written if there are problems.
      *
      * @return the result
      * @throws IOException              if a file cannot be read or written
-     * @throws IllegalArgumentException if the output is the input, or a folder that is not empty
+     * @throws IllegalArgumentException if the output is the input or a non-empty folder
      */
     public DowngradeResult run() throws IOException {
         return new DowngradeResult(Conversion.run(settings));
     }
 
     /**
-     * Lists what is missing on a target, limited to the module {@code java.base}. Only that module has
-     * replacements.
+     * Lists the parts of {@code java.base} that are missing on a target.
      *
-     * @param target the Java version
+     * @param target the target
      * @return the missing classes and members, sorted by class
      * @throws IOException if the running JDK cannot be read
      */
@@ -57,7 +51,7 @@ public final class Downgrader {
         return SupportTable.create(target);
     }
 
-    /** Collects the settings of a conversion. */
+    /** Builds a {@link Downgrader}. Input, output and target are required. */
     public static final class Builder {
 
         private Path input;
@@ -72,9 +66,9 @@ public final class Downgrader {
         }
 
         /**
-         * Sets what is converted. Required.
+         * Sets the input.
          *
-         * @param input a jar or a folder with classes
+         * @param input a jar or a class folder
          * @return this builder
          */
         public Builder input(Path input) {
@@ -83,10 +77,10 @@ public final class Downgrader {
         }
 
         /**
-         * Sets where the result is written. Required. It has the same form as the input: a jar for a
-         * jar, a folder for a folder. An existing jar is replaced, a folder must be empty.
+         * Sets the output. Must be a jar if the input is a jar, otherwise a folder. An existing jar is
+         * overwritten.
          *
-         * @param output the jar or folder to write
+         * @param output the jar, or an empty or new folder
          * @return this builder
          */
         public Builder output(Path output) {
@@ -95,9 +89,9 @@ public final class Downgrader {
         }
 
         /**
-         * Sets the Java version the result runs on. Required.
+         * Sets the target version.
          *
-         * @param target the Java version
+         * @param target the Java version the output runs on
          * @return this builder
          */
         public Builder target(JavaTarget target) {
@@ -106,9 +100,9 @@ public final class Downgrader {
         }
 
         /**
-         * Adds libraries that the input uses. They are only read.
+         * Adds the libraries the input was compiled against.
          *
-         * @param entries jars or folders with classes
+         * @param entries jars or class folders
          * @return this builder
          */
         public Builder classPath(Collection<Path> entries) {
@@ -117,13 +111,12 @@ public final class Downgrader {
         }
 
         /**
-         * Sets the package for the classes that replace missing JDK classes and methods. They are copied
-         * into the output, so the package must belong to this output alone. Required as soon as one is
-         * needed.
+         * Sets the package for the replacement classes copied into the output. Required if any are needed. No
+         * other jar may use the same package.
          *
-         * @param name the package, such as {@code com.example.mod.jdk}
+         * @param name the package, e.g. {@code com.example.mod.jdk}
          * @return this builder
-         * @throws IllegalArgumentException if this is not a package name
+         * @throws IllegalArgumentException if the name is not a valid package
          */
         public Builder replacementPackage(String name) {
             if (!name.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*")) {
@@ -134,10 +127,10 @@ public final class Downgrader {
         }
 
         /**
-         * Uses the replacement types of another converted jar, such as a library, instead of own copies.
-         * Only needed if both jars exchange objects of such a type, for example a {@code HexFormat}.
+         * Uses the replacement types of another converted jar instead of copying them. Needed if both jars
+         * exchange objects of such a type, e.g. {@code HexFormat}.
          *
-         * @param convertedJar a jar converted for the same target
+         * @param convertedJar a jar converted to the same target
          * @return this builder
          */
         public Builder sharedReplacements(Path convertedJar) {
@@ -146,8 +139,7 @@ public final class Downgrader {
         }
 
         /**
-         * Allows virtual threads and replaces them by ordinary daemon threads. The code works the same,
-         * but thousands of such threads are expensive. Without this, virtual threads are refused.
+         * Replaces virtual threads with platform threads. By default they are refused.
          *
          * @param allowed whether to replace them
          * @return this builder
@@ -158,9 +150,9 @@ public final class Downgrader {
         }
 
         /**
-         * Finishes the setup.
+         * Creates the conversion.
          *
-         * @return the conversion, ready to run
+         * @return the conversion
          * @throws NullPointerException if a required setting is missing
          */
         public Downgrader build() {

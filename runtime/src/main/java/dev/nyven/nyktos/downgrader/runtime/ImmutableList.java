@@ -10,7 +10,7 @@ import java.util.RandomAccess;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
-/** The list behind {@code List.of}: cannot be changed and has no {@code null}. */
+/** An immutable list without {@code null}, as returned by {@code List.of}. */
 final class ImmutableList<E> extends AbstractList<E> implements RandomAccess, Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -18,7 +18,7 @@ final class ImmutableList<E> extends AbstractList<E> implements RandomAccess, Se
     @SuppressWarnings("serial") // as serializable as its elements
     private final Object[] elements;
 
-    /** Takes over the array without a copy. */
+    /** Uses the array without copying it. */
     ImmutableList(Object[] elements) {
         for (Object element : elements) {
             Objects.requireNonNull(element);
@@ -63,7 +63,7 @@ final class ImmutableList<E> extends AbstractList<E> implements RandomAccess, Se
         return java.util.Arrays.copyOf(elements, elements.length, Object[].class);
     }
 
-    // AbstractList accepts some of these calls if they would change nothing. The original never does.
+    // AbstractList allows some calls that change nothing. The original always throws.
 
     @Override
     public boolean add(E e) {

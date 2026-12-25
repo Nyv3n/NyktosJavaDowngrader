@@ -2,7 +2,7 @@ package dev.nyven.nyktos.downgrader.runtime;
 
 import java.util.LinkedList;
 
-/** Replacements for newer methods of {@link LinkedList}. */
+/** Replacements for {@link LinkedList}. */
 @Replaces("java.util.LinkedList")
 public final class LinkedListMethods {
 

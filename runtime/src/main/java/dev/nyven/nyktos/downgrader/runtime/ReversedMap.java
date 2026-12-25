@@ -5,7 +5,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 
-/** A view of a {@code LinkedHashMap} in reverse order. Changes go to the original. */
+/** A reversed view of a {@code LinkedHashMap}. */
 final class ReversedMap<K, V> extends AbstractMap<K, V> {
 
     private final Map<K, V> original;

@@ -26,7 +26,7 @@ public final class Cleaner {
 
     public static Cleaner create(ThreadFactory factory) {
         Cleaner cleaner = new Cleaner();
-        // The thread must not hold the cleaner, otherwise it would never end.
+        // The thread must not reference the cleaner, or it would never stop.
         ReferenceQueue<Object> queue = cleaner.queue;
         Set<Action> actions = cleaner.actions;
         cleaner.register(cleaner, () -> {
@@ -52,7 +52,7 @@ public final class Cleaner {
                     action.clean();
                 }
             } catch (Throwable t) {
-                // As in the original: a failing action must not stop the others.
+                // Exceptions are ignored, as in the original.
             }
         }
     }

@@ -9,8 +9,8 @@ import java.util.List;
 /**
  * Replacements for {@link Class}.
  *
- * <p>The downgrader stores what it removes from a class in a constant of that class: the names of the
- * record components, or the names of the permitted subclasses, separated by commas.
+ * <p>Converted classes store their record components or permitted subclasses in a constant, separated by
+ * commas.
  */
 @Replaces("java.lang.Class")
 public final class ClassMethods {
@@ -54,7 +54,7 @@ public final class ClassMethods {
             try {
                 classes.add(Class.forName(name, false, self.getClassLoader()));
             } catch (ClassNotFoundException e) {
-                // The original leaves out classes that cannot be found, too.
+                // The original skips missing classes as well.
             }
         }
         return classes.toArray(new Class<?>[0]);

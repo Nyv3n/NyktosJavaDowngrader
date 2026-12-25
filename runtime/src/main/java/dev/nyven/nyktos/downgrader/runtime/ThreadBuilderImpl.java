@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** The thread builders. */
+/** The implementation of the thread builders. */
 @Difference("Thread locals are always inherited.")
 abstract class ThreadBuilderImpl implements ThreadBuilder {
 
@@ -53,7 +53,7 @@ abstract class ThreadBuilderImpl implements ThreadBuilder {
         return this::unstarted;
     }
 
-    /** Builds ordinary threads. */
+    /** Builds platform threads. */
     static final class Platform extends ThreadBuilderImpl implements OfPlatform {
 
         private ThreadGroup group;
@@ -128,7 +128,7 @@ abstract class ThreadBuilderImpl implements ThreadBuilder {
         }
     }
 
-    /** Builds the threads that stand in for virtual threads. */
+    /** Builds replacements for virtual threads. */
     static final class Virtual extends ThreadBuilderImpl implements OfVirtual {
 
         @Override
@@ -160,7 +160,7 @@ abstract class ThreadBuilderImpl implements ThreadBuilder {
         }
     }
 
-    /** An ordinary daemon thread that stands in for a virtual thread. */
+    /** A daemon thread that replaces a virtual thread. */
     static final class VirtualThread extends Thread {
 
         VirtualThread(Runnable task, String name) {

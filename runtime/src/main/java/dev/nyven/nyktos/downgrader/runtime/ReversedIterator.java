@@ -6,7 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-/** Iterates backwards over a collection that can only be read forwards. Works on a copy. */
+/** Iterates backwards over a copy of a collection. */
 final class ReversedIterator<E> implements Iterator<E> {
 
     private final Collection<E> original;
@@ -40,7 +40,7 @@ final class ReversedIterator<E> implements Iterator<E> {
             throw new IllegalStateException();
         }
         canRemove = false;
-        // By position, because values of a map can occur several times. All elements before are still there.
+        // Removes by position, as map values may contain duplicates.
         Iterator<E> iterator = original.iterator();
         for (int i = 0; i <= next; i++) {
             iterator.next();

@@ -9,10 +9,7 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.Spliterator;
 
-/**
- * A view of a linked list in reverse order. Changes go to the original. It has to be a {@link LinkedList}
- * itself, but holds no elements of its own.
- */
+/** A reversed view of a linked list. The superclass itself stays empty. */
 final class ReversedLinkedList<E> extends LinkedList<E> implements ReversedCollection {
 
     private static final long serialVersionUID = 1L;

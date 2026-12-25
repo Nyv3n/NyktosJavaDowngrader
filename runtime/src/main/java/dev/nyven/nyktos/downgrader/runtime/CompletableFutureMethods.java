@@ -121,7 +121,7 @@ public final class CompletableFutureMethods {
         return CompletionStageMethods.exceptionallyComposeAsync(self, function, executor).toCompletableFuture();
     }
 
-    /** The executor that the {@code Async} methods without an executor use. */
+    /** Returns the default executor of the {@code Async} methods. */
     private static Executor defaultExecutor() {
         return ForkJoinPool.getCommonPoolParallelism() > 1 ? ForkJoinPool.commonPool()
                 : task -> new Thread(task).start();

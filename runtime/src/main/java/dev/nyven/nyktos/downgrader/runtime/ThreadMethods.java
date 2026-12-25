@@ -15,7 +15,7 @@ public final class ThreadMethods {
     }
 
     public static void onSpinWait() {
-        // Only a hint for the processor.
+        // Only a hint to the CPU.
     }
 
     public static void sleep(Duration duration) throws InterruptedException {

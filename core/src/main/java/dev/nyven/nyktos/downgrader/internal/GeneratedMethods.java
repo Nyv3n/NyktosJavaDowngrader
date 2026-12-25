@@ -15,10 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Writes the private static methods that take the place of dynamic calls. They have the parameters and
- * the result of the call. If a method does nothing but the call, it gets their code itself.
+ * Generates the code that replaces {@code invokedynamic} calls. Each method has the same parameters and
+ * return type as the call.
  *
- * <p>No method stores anything in a new local variable, so all stack frames equal the first one.
+ * <p>The code never adds local variables, so all stack frames equal the first one.
  */
 final class GeneratedMethods {
 
@@ -29,7 +29,7 @@ final class GeneratedMethods {
     private GeneratedMethods() {
     }
 
-    /** Gives a generated method the line of the call, so that problems and stack traces show it. */
+    /** Copies the line number of the call. */
     static void setLine(MethodNode method, AbstractInsnNode call) {
         for (AbstractInsnNode previous = call; previous != null; previous = previous.getPrevious()) {
             if (previous instanceof LineNumberNode line) {
@@ -42,8 +42,8 @@ final class GeneratedMethods {
     }
 
     /**
-     * Replaces {@code SwitchBootstraps}: returns the index of the first label from the given one on that
-     * matches, -1 for {@code null}, and the number of labels if none matches.
+     * Replaces {@code SwitchBootstraps}. Returns the index of the first matching label, starting at the given
+     * one. Returns -1 for {@code null} and the number of labels if none matches.
      */
     static MethodNode patternSwitch(String name, InvokeDynamicInsnNode call) {
         MethodNode method = start(name, call.desc);
@@ -97,7 +97,7 @@ final class GeneratedMethods {
         method.visitJumpInsn(Opcodes.IFEQ, next);
     }
 
-    /** A number is the label for an {@code Integer} and for a {@code Character}. */
+    /** An int label matches both {@code Integer} and {@code Character}. */
     private static void testNumber(MethodNode method, int number, Label next) {
         Label notInteger = new Label();
         Label matches = new Label();
@@ -127,7 +127,7 @@ final class GeneratedMethods {
         method.visitJumpInsn(Opcodes.IFEQ, next);
     }
 
-    /** A qualified enum constant is described by the name of its class and its own name, in this order. */
+    /** Collects the class name and the constant name of an enum label, in this order. */
     private static void collectTexts(ConstantDynamic constant, List<String> texts) {
         for (int i = 0; i < constant.getBootstrapMethodArgumentCount(); i++) {
             Object argument = constant.getBootstrapMethodArgument(i);
@@ -139,7 +139,7 @@ final class GeneratedMethods {
         }
     }
 
-    /** Replaces {@code ObjectMethods}: {@code equals}, {@code hashCode} or {@code toString} of a record. */
+    /** Replaces {@code ObjectMethods}, i.e. {@code equals}, {@code hashCode} and {@code toString} of records. */
     static MethodNode recordMethod(String name, InvokeDynamicInsnNode call) {
         MethodNode method = start(name, call.desc);
         Type record = (Type) call.bsmArgs[0];
@@ -291,7 +291,7 @@ final class GeneratedMethods {
     private static void append(MethodNode method, Type type) {
         String parameter = switch (type.getSort()) {
             case Type.BYTE, Type.SHORT -> "I";
-            // A char[] must be printed as an object, append(char[]) would print the characters.
+            // append(char[]) would print the characters instead of the object.
             case Type.ARRAY, Type.OBJECT -> type.getInternalName().equals("java/lang/String")
                     ? "Ljava/lang/String;" : "Ljava/lang/Object;";
             default -> type.getDescriptor();

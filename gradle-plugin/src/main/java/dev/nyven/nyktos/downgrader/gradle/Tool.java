@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Starts the downgrader in its own process, because Gradle itself can run on an older Java version. */
+/** Runs the downgrader in a separate process, as Gradle may use an older Java. */
 final class Tool {
 
     private static final int PROBLEMS_FOUND = 1;
@@ -47,7 +47,7 @@ final class Tool {
             arguments.add("--shared-replacements");
             arguments.add(settings.getSharedReplacements().get().getAsFile().getPath());
         }
-        // A class path can be too long for a command line.
+        // The class path may exceed the maximum command line length.
         Path argumentFile = workFolder.toPath().resolve("arguments.txt");
         Files.write(argumentFile, arguments.stream().map(Tool::quote).collect(Collectors.toList()),
                 StandardCharsets.UTF_8);

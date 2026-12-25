@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Replaces {@code Runtime.Version}. Java 8 reports itself as version 8, not 1.8. */
+/** Replaces {@code Runtime.Version}. Java 8 is version 8, not 1.8. */
 @ReplacesType("java.lang.Runtime$Version")
 public final class RuntimeVersion implements Comparable<RuntimeVersion> {
 
@@ -29,7 +29,7 @@ public final class RuntimeVersion implements Comparable<RuntimeVersion> {
         this.optional = optional;
     }
 
-    /** For {@link RuntimeMethods}, which can be in another package. */
+    /** Public because {@link RuntimeMethods} can be in another package. */
     public static RuntimeVersion current() {
         String text = System.getProperty("java.runtime.version");
         Matcher old = Pattern.compile("1\\.(\\d+)\\.0(?:_(\\d+))?(?:-.*?b(\\d+))?.*").matcher(text);

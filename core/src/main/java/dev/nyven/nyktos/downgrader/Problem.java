@@ -3,18 +3,18 @@ package dev.nyven.nyktos.downgrader;
 /**
  * Something that cannot be converted.
  *
- * @param source     the class name, or the path in the input if it is not a class
- * @param member     the method or field, or {@code null} if the problem is the class or file itself
- * @param sourceFile the name of the source file, or {@code null} if unknown
- * @param line       the line in the source file, or 0 if unknown
- * @param message    what is wrong
+ * @param source     the class, or the path of any other file
+ * @param member     the method or field, or {@code null}
+ * @param sourceFile the source file, or {@code null} if unknown
+ * @param line       the line number, or 0 if unknown
+ * @param message    the description
  */
 public record Problem(String source, String member, String sourceFile, int line, String message) {
 
     /**
-     * Returns the problem in the form of a stack trace line, so that an IDE can link it.
+     * Formats the problem like a stack trace line, so IDEs can link to it.
      *
-     * @return for example {@code a.Shop.sell(Shop.java:12): java.util.List.getFirst() needs Java 21}
+     * @return e.g. {@code a.Shop.sell(Shop.java:12): java.util.List.getFirst() needs Java 21}
      */
     @Override
     public String toString() {

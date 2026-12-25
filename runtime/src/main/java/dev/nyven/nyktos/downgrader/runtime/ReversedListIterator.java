@@ -3,7 +3,7 @@ package dev.nyven.nyktos.downgrader.runtime;
 import java.util.List;
 import java.util.ListIterator;
 
-/** Goes backwards through a list. */
+/** Iterates backwards over a list. */
 final class ReversedListIterator<E> implements ListIterator<E> {
 
     private final List<E> original;

@@ -5,7 +5,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Marks a replacement that is only used if the caller accepts ordinary threads as virtual threads. */
+/** Marks replacements that turn virtual threads into platform threads. They need to be enabled. */
 @Retention(RetentionPolicy.CLASS)
 @Target(ElementType.METHOD)
 @interface VirtualThreads {

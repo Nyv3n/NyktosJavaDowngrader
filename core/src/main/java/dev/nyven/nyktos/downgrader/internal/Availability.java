@@ -15,16 +15,16 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/** Answers whether something the input uses exists on the target, and what replaces it if not. */
+/** Checks whether classes and members exist on the target, and looks up their replacements. */
 final class Availability {
 
     /**
-     * Something that is missing on the target and has no replacement.
+     * A class or member without a replacement.
      *
-     * @param message  what is missing
-     * @param since    the Java version that has it, or 0
-     * @param reason   why there is no replacement, or an empty string
-     * @param unknown  whether no Java version has it. It is then enough to report it once.
+     * @param message what is missing
+     * @param since   the Java version that added it, or 0
+     * @param reason  why it is not replaced, may be empty
+     * @param unknown whether no Java version has it. Reported only once.
      */
     record Missing(String message, int since, String reason, boolean unknown) {
 
@@ -34,22 +34,22 @@ final class Availability {
     }
 
     /**
-     * How a member must be called instead.
+     * A changed call.
      *
-     * @param method     the replacement, or {@code null} if the member itself only has another return type
+     * @param method     the replacement, or {@code null} if only the return type differs
      * @param descriptor the descriptor to call
-     * @param castTo     the type the result must be cast to, or {@code null}
-     * @param dispatch   whether a class outside the JDK can have its own method, which must win then
+     * @param castTo     the type to cast the result to, or {@code null}
+     * @param dispatch   whether a class outside the JDK may declare the method itself
      */
     record Call(Replacements.Method method, String descriptor, Type castTo, boolean dispatch) {
     }
 
-    /** The answer for a member. Both parts are {@code null} if it exists on the target. */
+    /** The result of a member lookup. Both are {@code null} if the member exists on the target. */
     record Answer(Missing missing, Call call) {
         static final Answer AVAILABLE = new Answer(null, null);
     }
 
-    /** The language feature behind a class that the compiler uses on its own. */
+    /** Classes the compiler uses for language features. */
     private static final Map<String, String> LANGUAGE_FEATURES = Map.of(
             "java/lang/Record", "a record",
             "java/lang/runtime/ObjectMethods", "a record",
@@ -64,10 +64,10 @@ final class Availability {
     private final boolean virtualThreads;
 
     /**
-     * Creates the answers for one run.
+     * Creates the lookup.
      *
-     * @param replacements   the replacements, or {@code null} to check a result that must not need any
-     * @param virtualThreads whether ordinary threads may replace virtual threads
+     * @param replacements   the replacements, or {@code null} to allow none
+     * @param virtualThreads whether virtual threads may be replaced
      */
     Availability(JdkApi jdk, int release, int newestRelease, Map<String, ClassInfo> input, ClassSource classPath,
                  Replacements replacements, boolean virtualThreads) throws IOException {
@@ -89,19 +89,19 @@ final class Availability {
         return newer.get(newer.size() - 1);
     }
 
-    /** Returns the type that stands for a missing one because of its later subtypes, or {@code null}. */
+    /** Returns the erased form of a missing type, or {@code null}. */
     Replacements.ErasedType erasedType(String name) throws IOException {
         Replacements.ErasedType type = replacements == null ? null : replacements.erasedType(name);
         return type == null || target.find(name) != null ? null : type;
     }
 
-    /** Returns the replacement class of a missing class, or {@code null}. */
+    /** Returns the replacement of a missing class, or {@code null}. */
     String replacedType(String name) throws IOException {
         String type = replacements == null ? null : replacements.type(name);
         return type == null || target.find(name) != null ? null : type;
     }
 
-    /** Changes the names of missing types to those of their replacements. */
+    /** Renames missing types to their replacements. */
     Remapper typeNames() {
         return new Remapper(Opcodes.ASM9) {
             @Override
@@ -120,7 +120,7 @@ final class Availability {
         };
     }
 
-    /** Checks a class, given by its internal name. Returns {@code null} if it exists or is replaced. */
+    /** Checks a class by internal name. Returns {@code null} if it exists or is replaced. */
     Missing checkClass(String name) throws IOException {
         if (target.find(name) != null || erasedType(name) != null || replacedType(name) != null) {
             return null;
@@ -135,7 +135,7 @@ final class Availability {
         return Missing.unknown("class " + className(name) + " cannot be found, its jar must be on the class path");
     }
 
-    /** Returns the first newer Java version with this class. */
+    /** Returns the first Java version after the target that has the class. */
     int since(String className) throws IOException {
         for (ClassWorld world : newer) {
             if (world.find(className) != null) {
@@ -145,7 +145,7 @@ final class Availability {
         throw new IllegalArgumentException(className);
     }
 
-    /** Returns the first newer Java version with this member. */
+    /** Returns the first Java version after the target that has the member. */
     int since(String owner, String name, String descriptor) throws IOException {
         for (ClassWorld world : newer) {
             if (world.findMember(owner, name, descriptor) != null) {
@@ -155,7 +155,7 @@ final class Availability {
         throw new IllegalArgumentException(memberName(owner, name, descriptor));
     }
 
-    /** Finds out how to use a field or method on the target. */
+    /** Looks up a field or method. */
     Answer findMember(String owner, String name, String descriptor) throws IOException {
         String ownerClass = owner.startsWith("[") ? "java/lang/Object" : owner;
         Missing missingOwner = checkClass(ownerClass);
@@ -169,7 +169,7 @@ final class Availability {
         if (target.findMember(ownerClass, name, descriptor) != null) {
             return Answer.AVAILABLE;
         }
-        // The class path can have the converted form of a library.
+        // The class path may contain the library before or after its conversion.
         ClassWorld.Member converted = target.findMember(ownerClass, name, mapDescriptor(descriptor));
         if (converted != null && target.isLibraryClass(converted.owner().name())) {
             return Answer.AVAILABLE;
@@ -200,7 +200,7 @@ final class Availability {
         return new Answer(Missing.unknown(memberName(owner, name, descriptor) + " does not exist"), null);
     }
 
-    /** Looks into a replacement class and its supertypes, which can be replacements or from the JDK. */
+    /** Searches a replacement class and its supertypes. */
     private boolean hasMember(String className, String name, String descriptor) throws IOException {
         ClassNode node = replacements.classNode(className);
         if (node == null) {
@@ -228,7 +228,7 @@ final class Availability {
         if (replacements == null) {
             return new Answer(needs(fullName, since, null), null);
         }
-        // A type like SequencedMap has the methods of its substitute, here Map.
+        // An erased type has the methods of its substitute, e.g. Map for SequencedMap.
         Replacements.ErasedType erased = erasedType(owner);
         String mapped = mapDescriptor(descriptor);
         if (erased != null && target.findMember(erased.substitute(), name, mapped) != null) {
@@ -244,7 +244,7 @@ final class Availability {
         }
         Call call = findCall(declaringClass, member, name, mapped);
         if (call == null) {
-            // The replacement has Object in place of a RandomGenerator, also if the target knows that type.
+            // The replacement takes Object, even if the target has RandomGenerator.
             call = findCall(declaringClass, member, name, replacements.erase(descriptor));
         }
         if (call == null) {
@@ -282,7 +282,7 @@ final class Availability {
         return null;
     }
 
-    /** Newer versions often only have a more specific return type, as {@code ByteBuffer.flip()}. */
+    /** Finds a method whose return type changed, e.g. {@code ByteBuffer.flip()}. */
     private Call findOtherReturnType(String owner, String name, String descriptor) throws IOException {
         if (!descriptor.startsWith("(")) {
             return null;
@@ -304,7 +304,7 @@ final class Availability {
         return descriptor.startsWith("(") ? names.mapMethodDesc(descriptor) : names.mapDesc(descriptor);
     }
 
-    /** Returns how a library class looks after its own conversion. The input is compiled against either form. */
+    /** Returns a library class as it looks after conversion. */
     ClassInfo converted(ClassInfo library) throws IOException {
         if (library == null) {
             return null;
@@ -320,10 +320,7 @@ final class Availability {
                 library.interfaces(), members, library.preview());
     }
 
-    /**
-     * Returns a type in the signature of a library member that the library replaces by an own class, or
-     * {@code null}.
-     */
+    /** Returns a type in the signature that the library replaces with its own class, or {@code null}. */
     String findForeignReplacement(String owner, String name, String descriptor) throws IOException {
         ClassWorld.Member member = target.findMember(owner, name, descriptor);
         if (member == null || !target.isLibraryClass(member.owner().name())) {
@@ -338,7 +335,7 @@ final class Availability {
         return null;
     }
 
-    /** Returns the classes in the descriptor of a field or method. */
+    /** Returns the classes in a descriptor. */
     static List<Type> signatureTypes(String descriptor) {
         List<Type> types = new ArrayList<>();
         if (descriptor.startsWith("(")) {
@@ -352,7 +349,7 @@ final class Availability {
         return types;
     }
 
-    /** Checks a module. Modules that no Java version has are ignored: they come from other jars. */
+    /** Checks a module. Unknown modules are ignored, as they come from other jars. */
     Missing checkModule(String name) {
         if (jdk.hasModule(target.release(), name)) {
             return null;
@@ -365,10 +362,7 @@ final class Availability {
         return null;
     }
 
-    /**
-     * Finds methods that a class does not implement because newer Java versions have a default for
-     * them, while they are abstract on the target.
-     */
+    /** Finds methods that are abstract on the target but got a default implementation later. */
     List<Missing> findUnimplemented(String className) throws IOException {
         TreeSet<String> messages = new TreeSet<>();
         for (ClassInfo parent : target.withSupertypes(className)) {

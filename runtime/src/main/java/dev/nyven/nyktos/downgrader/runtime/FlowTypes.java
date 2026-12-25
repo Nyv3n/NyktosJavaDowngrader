@@ -1,6 +1,6 @@
 package dev.nyven.nyktos.downgrader.runtime;
 
-/** Replaces the nested interfaces of {@code java.util.concurrent.Flow}. */
+/** Replaces the interfaces in {@code java.util.concurrent.Flow}. */
 final class FlowTypes {
 
     private FlowTypes() {

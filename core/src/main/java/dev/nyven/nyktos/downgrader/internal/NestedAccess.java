@@ -19,11 +19,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Makes private members reachable for the other classes of the same source file. Since Java 11 the
- * virtual machine allows it, before that the compiler has to.
+ * Gives nested classes access to each other's private members. The JVM only allows this since Java 11.
  *
- * <p>Fields and constructors become package-private. A method keeps its access, because it could
- * otherwise override another one, and gets a static accessor.
+ * <p>Fields and constructors become package-private. Methods get a static accessor instead, as a
+ * package-private method could override another one.
  */
 final class NestedAccess {
 
@@ -36,7 +35,7 @@ final class NestedAccess {
         this.input = input;
     }
 
-    /** Collects which private members a class uses of others. All classes must be read before converting. */
+    /** Collects the private members a class uses. Must run for all classes before converting. */
     void collect(ClassNode node) {
         String user = node.name;
         node.accept(new ClassVisitor(Opcodes.ASM9) {

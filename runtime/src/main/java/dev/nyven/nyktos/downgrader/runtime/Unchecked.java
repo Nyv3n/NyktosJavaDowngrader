@@ -1,6 +1,6 @@
 package dev.nyven.nyktos.downgrader.runtime;
 
-/** Throws checked exceptions where the signature does not allow them. */
+/** Throws checked exceptions without declaring them. */
 final class Unchecked {
 
     private Unchecked() {

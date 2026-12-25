@@ -21,12 +21,11 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The public API of the JDK releases, without preview APIs.
+ * The public API of all JDK versions, without preview APIs.
  *
- * <p>Older releases come from {@code lib/ct.sym} of the running JDK, the file behind
- * {@code javac --release}. Its entries are named {@code <releases>/<module>/<class>.sig}, with one
- * letter or digit per release: {@code 9} is Java 9, {@code A} is Java 10, {@code B} is Java 11. The
- * running release is not in that file and is read from the modules.
+ * <p>Older versions are read from {@code lib/ct.sym}, which {@code javac --release} uses as well. Its entries
+ * are named {@code <releases>/<module>/<class>.sig}, with one character per release: {@code 9} is Java 9,
+ * {@code A} is Java 10. The running version is read from its modules.
  */
 final class JdkApi implements Closeable {
 
@@ -56,7 +55,7 @@ final class JdkApi implements Closeable {
         modulesByRelease.put(RUNNING, modules);
     }
 
-    /** Returns the class with its public and protected members, or {@code null} if there is none. */
+    /** Returns a class with its public and protected members, or {@code null}. */
     ClassInfo find(int release, String name) throws IOException {
         byte[] content = release == RUNNING ? readRunning(name) : readSignature(release, name);
         if (content == null) {
@@ -67,7 +66,7 @@ final class JdkApi implements Closeable {
         return info.preview() ? null : info;
     }
 
-    /** Returns the classes of a module of the running release, sorted by name. */
+    /** Returns the classes of a module in the running JDK, sorted by name. */
     List<String> newestClasses(String module, String start) throws IOException {
         try (ModuleReader reader = ModuleFinder.ofSystem().find(module).orElseThrow().open()) {
             return reader.list()

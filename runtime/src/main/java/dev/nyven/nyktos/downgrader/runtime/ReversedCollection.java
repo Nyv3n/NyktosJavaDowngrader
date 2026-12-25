@@ -1,5 +1,5 @@
 package dev.nyven.nyktos.downgrader.runtime;
 
-/** Marks the reversed views, so that {@code instanceof} finds them. */
+/** Marks reversed views for {@code instanceof} checks. */
 interface ReversedCollection {
 }

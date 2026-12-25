@@ -21,26 +21,23 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-/**
- * The classes of the runtime part, which replace what is missing on the target. All names are already
- * those in the converted jar.
- */
+/** The replacement classes, already renamed to the target package. */
 final class Replacements {
 
     /**
-     * A type that existing JDK classes got as supertype later, so it cannot be replaced by a new class.
+     * A type that JDK classes only implement in newer versions. It is replaced with an older type.
      *
-     * @param substitute what it becomes in signatures
-     * @param testMethod the method for {@code instanceof}, or {@code null} if that is not supported
-     * @param castMethod the method for casts, or {@code null} if a cast to the substitute is enough
+     * @param substitute the older type
+     * @param testMethod the method for {@code instanceof}, or {@code null} if unsupported
+     * @param castMethod the method for casts, or {@code null} for a plain cast
      */
     record ErasedType(String substitute, String testMethod, String castMethod) {
     }
 
     /**
-     * The method that replaces a member.
+     * A replacement method.
      *
-     * @param difference how it differs from the original, or {@code null}
+     * @param difference the known difference, or {@code null}
      */
     record Method(String owner, String name, String descriptor, String difference, boolean virtualThreads) {
     }
@@ -72,8 +69,8 @@ final class Replacements {
     /**
      * Reads the replacements.
      *
-     * @param targetPackage the internal name of the package they get in the converted jar
-     * @param shared        replacement types of another converted jar that are used instead, by simple name
+     * @param targetPackage the internal name of the target package
+     * @param shared        the shared replacement types by simple name
      */
     Replacements(String targetPackage, Map<String, String> shared) throws IOException {
         this.targetPackage = targetPackage;
@@ -87,7 +84,7 @@ final class Replacements {
         return ERASED_TYPES.get(name);
     }
 
-    /** Replaces the erased types in the descriptor of a field or method. */
+    /** Erases the types in a descriptor. */
     String erase(String descriptor) {
         Remapper names = new Remapper(Opcodes.ASM9) {
             @Override
@@ -99,12 +96,12 @@ final class Replacements {
         return descriptor.startsWith("(") ? names.mapMethodDesc(descriptor) : names.mapDesc(descriptor);
     }
 
-    /** Returns the class that replaces a whole JDK class, or {@code null}. */
+    /** Returns the replacement of a JDK class, or {@code null}. */
     String type(String name) {
         return types.get(name);
     }
 
-    /** Returns how the replacement of a JDK class differs from it, or {@code null}. */
+    /** Returns the known difference of a replaced class, or {@code null}. */
     String typeDifference(String name) {
         AnnotationNode difference = annotation(classes.get(types.get(name)).invisibleAnnotations, DIFFERENCE);
         return difference == null ? null : (String) difference.values.get(1);
@@ -114,14 +111,14 @@ final class Replacements {
         return shared.containsValue(replacement);
     }
 
-    /** Returns the simple names of all classes that replace a type, with the classes nested in them. */
+    /** Returns the simple names of all replacement types, including nested classes. */
     static Set<String> typeClasses() throws IOException {
         Replacements replacements = new Replacements("x", Map.of());
         return replacements.classes.keySet().stream().filter(replacements::isType)
                 .map(name -> name.substring(2)).collect(Collectors.toSet());
     }
 
-    /** Returns whether a class replaces a type or is nested in one that does. */
+    /** Returns whether a class is a replacement type or nested in one. */
     boolean isType(String replacement) {
         return types.values().stream().anyMatch(type -> outermost(type).equals(outermost(replacement)));
     }
@@ -131,7 +128,7 @@ final class Replacements {
         return nested < 0 ? name : name.substring(0, nested);
     }
 
-    /** Returns the class with this name in the converted jar, or {@code null} if it is no replacement. */
+    /** Returns a replacement class by its new name, or {@code null}. */
     ClassNode classNode(String name) {
         return classes.get(name);
     }
@@ -141,10 +138,9 @@ final class Replacements {
     }
 
     /**
-     * Finds the method that replaces a member of exactly this class.
+     * Finds the replacement of a member declared in the given class.
      *
-     * @param parameters the descriptors of the parameters, with the object first for an instance method,
-     *                   but without its type
+     * @param parameters the parameter descriptors, without the receiver
      * @return the method, or {@code null}
      */
     Method method(String owner, String name, String parameters, boolean isStatic) {
@@ -173,7 +169,7 @@ final class Replacements {
     private void read(String file) throws IOException {
         ClassNode node = new ClassNode();
         try (InputStream content = open(file)) {
-            // The names in the annotations are texts, so they do not change here.
+            // Names in annotations are strings and stay unchanged.
             new ClassReader(content).accept(new ClassRemapper(node, new Remapper(Opcodes.ASM9) {
                 @Override
                 public String map(String name) {

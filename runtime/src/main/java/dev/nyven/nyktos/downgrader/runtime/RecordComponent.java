@@ -10,7 +10,7 @@ public final class RecordComponent {
 
     private final Field field;
 
-    /** For {@link ClassMethods}, which can be in another package. */
+    /** Public because {@link ClassMethods} can be in another package. */
     public RecordComponent(Field field) {
         this.field = field;
     }

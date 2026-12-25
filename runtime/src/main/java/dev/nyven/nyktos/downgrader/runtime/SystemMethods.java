@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.logging.Logger;
 
-/** Replacements for newer methods of {@link System}. */
+/** Replacements for {@link System}. */
 @Replaces("java.lang.System")
 @Difference("The messages always go to java.util.logging.")
 public final class SystemMethods {

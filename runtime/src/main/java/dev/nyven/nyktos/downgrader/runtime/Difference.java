@@ -9,6 +9,6 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.CLASS)
 @Target({ElementType.TYPE, ElementType.METHOD})
 @interface Difference {
-    /** The difference, as one sentence. */
+    /** The difference in one sentence. */
     String value();
 }

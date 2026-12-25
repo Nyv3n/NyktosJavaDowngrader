@@ -14,16 +14,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
 /**
- * Runs at the end of a jar task and converts its jar. Every later task, such as one that changes the
- * names for a mod loader, gets the converted jar.
+ * Converts the jar at the end of its task, so that later tasks such as {@code remapJar} use the converted
+ * one.
  */
 public abstract class ConvertInPlace implements Action<Task>, ConversionSettings {
 
-    /**
-     * Starts programs. Given by Gradle.
-     *
-     * @return the service
-     */
+    /** {@return the service that starts processes} */
     @Inject
     protected abstract ExecOperations getExecOperations();
 
@@ -32,7 +28,7 @@ public abstract class ConvertInPlace implements Action<Task>, ConversionSettings
         File jar = ((AbstractArchiveTask) task).getArchiveFile().get().getAsFile();
         File original = new File(task.getTemporaryDir(), "original.jar");
         try {
-            // If the conversion fails, no unconverted jar is left that somebody could ship.
+            // A failed conversion must not leave the unconverted jar behind.
             Files.move(jar.toPath(), original.toPath(), StandardCopyOption.REPLACE_EXISTING);
             Tool.convert(original, jar, this, task.getTemporaryDir(), getExecOperations());
         } catch (IOException e) {
