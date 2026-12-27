@@ -1,0 +1,8 @@
+NyKtos Java Downgrader
+Copyright 2026 Nyven
+
+The NyKtos Java Downgrader is licensed under the Apache License 2.0, see LICENSE.
+
+Additional permission: the code that the downgrader copies or writes into a converted jar, such as the
+helper classes that replace missing JDK classes and methods, may be used, changed and distributed as part of
+that jar or separately, without any conditions.
