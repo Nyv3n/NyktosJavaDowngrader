@@ -8,7 +8,7 @@ working on the older version. Library methods the older JDK does not have, such 
 names the class, the method and the line. Nothing has to be installed at run time: the jar contains the
 replacements it uses, and only those.
 
-**Status:** in development, not released. You have to build it yourself, see below.
+**Status:** early. Version 0.1.0 is the first release.
 
 | Target | For example |
 |---|---|
@@ -24,29 +24,41 @@ The input is code compiled for Java 21 or older. Newer class files are refused.
 You need a JDK 21 and Gradle 7.6 or newer. Gradle itself can run on an older Java. If Gradle does not find
 the JDK 21, add its folder to `org.gradle.java.installations.paths` in `gradle.properties`.
 
-**1.** Build the plugin once, in this repository. It goes into the Maven folder of your computer:
-
-```
-./gradlew :gradle-plugin:publishToMavenLocal
-```
-
-**2.** Let your project look there, in `settings.gradle`. This block must be the first one:
+**1.** Load the plugin from the GitHub releases, in `settings.gradle`. This block must be the first one:
 
 ```groovy
 pluginManagement {
     repositories {
-        mavenLocal()
+        ivy {
+            url = 'https://github.com/Nyv3n/NyktosJavaDowngrader/releases/download'
+            patternLayout {
+                artifact 'v[revision]/[module]-[revision].[ext]'
+            }
+            metadataSources {
+                artifact()
+            }
+            content {
+                includeModule 'dev.nyven.nyktos.downgrader', 'nyktos-downgrader-gradle-plugin'
+            }
+        }
         gradlePluginPortal()
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'dev.nyven.nyktos.downgrader') {
+                useModule("dev.nyven.nyktos.downgrader:nyktos-downgrader-gradle-plugin:$requested.version")
+            }
+        }
     }
 }
 ```
 
-**3.** Add it to `build.gradle`:
+**2.** Add it to `build.gradle`:
 
 ```groovy
 plugins {
     id 'java'
-    id 'dev.nyven.nyktos.downgrader' version '0.1.0-SNAPSHOT'
+    id 'dev.nyven.nyktos.downgrader' version '0.1.0'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -59,6 +71,15 @@ downgrader {
 `./gradlew build` now writes a jar to `build/libs` that runs on Java 16. Remove `options.release`,
 `sourceCompatibility` and `targetCompatibility` if you have them, because the code is compiled for Java 21.
 
+SHA-256 of `nyktos-downgrader-gradle-plugin-0.1.0.jar`:
+
+```
+b12c63d28b14a673bc94ca306bed6e102126f5a8caeb4117c0f7d9a2268b0878
+```
+
+To use a version that is not released, run `./gradlew :gradle-plugin:publishToMavenLocal` in this repository.
+Then `mavenLocal()` in the `repositories` above is enough, without the `ivy` and `resolutionStrategy` blocks.
+
 ### Minecraft mods
 
 The jar is converted at the end of the `jar` task. Later tasks, such as `reobfJar` of ForgeGradle or
@@ -67,7 +88,7 @@ The jar is converted at the end of the `jar` task. Later tasks, such as `reobfJa
 ```groovy
 plugins {
     id 'net.minecraftforge.gradle' version '6.0.+'
-    id 'dev.nyven.nyktos.downgrader' version '0.1.0-SNAPSHOT'
+    id 'dev.nyven.nyktos.downgrader' version '0.1.0'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -211,3 +232,12 @@ com.example.Bad.run(Bad.java:3): java.lang.Thread.startVirtualThread(Runnable) n
 
 It needs a JDK 21. The modules are `core` (the conversion), `runtime` (the replacements), `cli` and
 `gradle-plugin`. The only dependency is [ASM](https://asm.ow2.io), and it never gets into a converted jar.
+
+## Licence
+
+[Apache License 2.0](LICENSE), with one [additional permission](LICENSE-EXCEPTION.txt): the code that the
+downgrader copies or writes into a converted jar may be used without any conditions. You can ship converted jars
+under any licence and do not have to mention this tool.
+
+The plugin contains [ASM](https://asm.ow2.io) under its own BSD licence, see
+[ASM-LICENSE.txt](gradle-plugin/src/tool/META-INF/ASM-LICENSE.txt). ASM never gets into a converted jar.
