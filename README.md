@@ -8,7 +8,7 @@ working on the older version. Library methods the older JDK does not have, such 
 names the class, the method and the line. Nothing has to be installed at run time: the jar contains the
 replacements it uses, and only those.
 
-**Status:** early. Version 0.1.0 is the first release.
+**Status:** early.
 
 | Target | For example |
 |---|---|
@@ -58,7 +58,7 @@ pluginManagement {
 ```groovy
 plugins {
     id 'java'
-    id 'dev.nyven.nyktos.downgrader' version '0.1.0'
+    id 'dev.nyven.nyktos.downgrader' version '0.1.1'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -71,10 +71,10 @@ downgrader {
 `./gradlew build` now writes a jar to `build/libs` that runs on Java 16. Remove `options.release`,
 `sourceCompatibility` and `targetCompatibility` if you have them, because the code is compiled for Java 21.
 
-SHA-256 of `nyktos-downgrader-gradle-plugin-0.1.0.jar`:
+SHA-256 of `nyktos-downgrader-gradle-plugin-0.1.1.jar`:
 
 ```
-b12c63d28b14a673bc94ca306bed6e102126f5a8caeb4117c0f7d9a2268b0878
+403a12f6c040fb221e830a8942eab9d92efb423bb4fd2ce898f00a92c444e0a8
 ```
 
 To use a version that is not released, run `./gradlew :gradle-plugin:publishToMavenLocal` in this repository.
@@ -88,7 +88,7 @@ The jar is converted at the end of the `jar` task. Later tasks, such as `reobfJa
 ```groovy
 plugins {
     id 'net.minecraftforge.gradle' version '6.0.+'
-    id 'dev.nyven.nyktos.downgrader' version '0.1.0'
+    id 'dev.nyven.nyktos.downgrader' version '0.1.1'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
