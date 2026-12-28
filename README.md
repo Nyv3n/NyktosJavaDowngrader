@@ -218,6 +218,8 @@ com.example.Bad.run(Bad.java:3): java.lang.Thread.startVirtualThread(Runnable) n
 - `nextGaussian(mean, deviation)` and `nextExponential()` of a random generator give other values than on
   Java 21, with the same distribution.
 - On Java 8 the loggers of `System.getLogger` always write to `java.util.logging`.
+- A serialized method reference cannot be read again if it points to a replaced method, or on Java 11 to a
+  private member of another nested class. A lambda works.
 - Serialized records are written as ordinary classes and do not fit to the ones of the original.
 - `strictfp` semantics of Java 17 are not enforced on older versions.
 - On Java 8 a `StringBuilder` cannot be sorted or used as a key of a sorted map.
