@@ -27,6 +27,8 @@ import java.util.Set;
 final class NestedAccess {
 
     private static final String ACCESSOR = "nyktos$access$";
+    private static final String REFERENCE = "nyktos$private$";
+    private static final String LAMBDA_FACTORY = "java/lang/invoke/LambdaMetafactory";
 
     private final Map<String, ClassInfo> input;
     private final Set<String> used = new HashSet<>();
@@ -118,6 +120,63 @@ final class NestedAccess {
         node.methods.addAll(accessors);
     }
 
+    /**
+     * Redirects references to private methods and constructors of other classes to a method in this class. The JVM
+     * implements them with a class of its own, which only has access since Java 15.
+     */
+    void convertReferences(ClassNode node) {
+        List<MethodNode> added = new ArrayList<>();
+        for (MethodNode method : node.methods) {
+            for (AbstractInsnNode instruction : method.instructions) {
+                if (!(instruction instanceof InvokeDynamicInsnNode call) || !call.bsm.getOwner().equals(LAMBDA_FACTORY)) {
+                    continue;
+                }
+                for (int i = 0; i < call.bsmArgs.length; i++) {
+                    if (call.bsmArgs[i] instanceof Handle handle && !handle.getOwner().equals(node.name)
+                            && isPrivate(handle.getOwner(), handle.getName(), handle.getDesc())) {
+                        MethodNode target = referenceTarget(REFERENCE + added.size(), handle);
+                        GeneratedMethods.setLine(target, call);
+                        added.add(target);
+                        call.bsmArgs[i] = new Handle(Opcodes.H_INVOKESTATIC, node.name, target.name, target.desc,
+                                LanguageFeatures.isInterface(node));
+                    }
+                }
+            }
+        }
+        node.methods.addAll(added);
+    }
+
+    private static MethodNode referenceTarget(String name, Handle handle) {
+        boolean isConstructor = handle.getTag() == Opcodes.H_NEWINVOKESPECIAL;
+        String descriptor = isConstructor
+                ? Type.getMethodDescriptor(Type.getObjectType(handle.getOwner()), Type.getArgumentTypes(handle.getDesc()))
+                : accessorDescriptor(handle.getOwner(), handle.getDesc(), handle.getTag() == Opcodes.H_INVOKESTATIC);
+        MethodNode method = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, name,
+                descriptor, null, null);
+        if (isConstructor) {
+            method.visitTypeInsn(Opcodes.NEW, handle.getOwner());
+            method.visitInsn(Opcodes.DUP);
+        }
+        loadParameters(method);
+        int opcode = switch (handle.getTag()) {
+            case Opcodes.H_INVOKESTATIC -> Opcodes.INVOKESTATIC;
+            case Opcodes.H_INVOKEINTERFACE -> Opcodes.INVOKEINTERFACE;
+            case Opcodes.H_NEWINVOKESPECIAL -> Opcodes.INVOKESPECIAL;
+            default -> Opcodes.INVOKEVIRTUAL;
+        };
+        method.visitMethodInsn(opcode, handle.getOwner(), handle.getName(), handle.getDesc(), handle.isInterface());
+        method.visitInsn(Type.getReturnType(descriptor).getOpcode(Opcodes.IRETURN));
+        return method;
+    }
+
+    private static void loadParameters(MethodNode method) {
+        int local = 0;
+        for (Type type : Type.getArgumentTypes(method.desc)) {
+            method.visitVarInsn(type.getOpcode(Opcodes.ILOAD), local);
+            local += type.getSize();
+        }
+    }
+
     private void convertCall(ClassNode node, MethodInsnNode call) {
         if (call.name.equals("<init>") || !isPrivate(call.owner, call.name, call.desc)) {
             return;
@@ -152,11 +211,7 @@ final class NestedAccess {
         MethodNode accessor = new MethodNode(
                 Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC | (isInterface ? Opcodes.ACC_PUBLIC : 0),
                 ACCESSOR + method.name, descriptor, null, method.exceptions.toArray(new String[0]));
-        int local = 0;
-        for (Type type : Type.getArgumentTypes(descriptor)) {
-            accessor.visitVarInsn(type.getOpcode(Opcodes.ILOAD), local);
-            local += type.getSize();
-        }
+        loadParameters(accessor);
         accessor.visitMethodInsn(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, method.name,
                 method.desc, isInterface);
         accessor.visitInsn(Type.getReturnType(descriptor).getOpcode(Opcodes.IRETURN));

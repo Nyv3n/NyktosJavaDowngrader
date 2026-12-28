@@ -29,6 +29,7 @@ final class LanguageFeatures {
 
     private static final int STRING_CONCATENATION_SINCE = 9;
     private static final int NESTED_ACCESS_SINCE = 11;
+    private static final int PRIVATE_REFERENCES_SINCE = 15;
     private static final int RECORDS_SINCE = 16;
     private static final int SEALED_TYPES_SINCE = 17;
 
@@ -44,7 +45,7 @@ final class LanguageFeatures {
     /**
      * Creates the converter.
      *
-     * @param nestedAccess only used for Java 8
+     * @param nestedAccess only used for Java 8 and 11
      */
     LanguageFeatures(JavaTarget target, NestedAccess nestedAccess) {
         this.target = target;
@@ -63,6 +64,8 @@ final class LanguageFeatures {
         }
         if (target.release() < NESTED_ACCESS_SINCE) {
             nestedAccess.convert(node);
+        } else if (target.release() < PRIVATE_REFERENCES_SINCE) {
+            nestedAccess.convertReferences(node);
         }
         removeUnknownAnnotationTargets(node);
     }
